@@ -12,15 +12,34 @@
       const card = title.closest('.card');
       if (!card) return;
 
+      const toggle = document.createElement('span');
+      toggle.className = 'collapse-toggle';
+      toggle.setAttribute('role', 'button');
+      toggle.setAttribute('tabindex', '0');
+      toggle.setAttribute('aria-label', 'Sectie in- of uitklappen');
+      title.appendChild(toggle);
+
       const key = getCardKey(card, idx);
       const saved = localStorage.getItem(key);
       if (saved === '1') card.classList.add('collapsed');
       else if (saved === '0') card.classList.remove('collapsed');
 
-      title.addEventListener('click', (e) => {
-        if (e.target.closest('button, a, input, select')) return;
+      toggle.setAttribute('aria-expanded', String(!card.classList.contains('collapsed')));
+
+      const toggleCollapse = (e) => {
+        e.stopPropagation();
         card.classList.toggle('collapsed');
-        localStorage.setItem(key, card.classList.contains('collapsed') ? '1' : '0');
+        const isCollapsed = card.classList.contains('collapsed');
+        toggle.setAttribute('aria-expanded', String(!isCollapsed));
+        localStorage.setItem(key, isCollapsed ? '1' : '0');
+      };
+
+      toggle.addEventListener('click', toggleCollapse);
+      toggle.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleCollapse(e);
+        }
       });
     });
   }

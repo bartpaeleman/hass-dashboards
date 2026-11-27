@@ -32,19 +32,34 @@
   padding: 8px 12px !important;
   margin: -4px -4px 10px -4px !important;
   border-radius: 10px;
-  cursor: pointer;
   user-select: none;
+  display: flex;
+  align-items: center;
 }
-.card-title::after, .card-head::after {
+.collapse-toggle {
+  margin-left: auto;
+  padding: 4px 8px;
+  margin-top: -4px;
+  margin-bottom: -4px;
+  margin-right: -4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.collapse-toggle::after {
   content: '▾';
-  font-size: 0.85rem;
-  color: var(--dim);
-  margin-left: 8px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--cyan, #06b6d4);
 }
 .card.collapsed .card-title, .card.collapsed .card-head {
   margin-bottom: 0 !important;
 }
-.card.collapsed .card-title::after, .card.collapsed .card-head::after {
+.card.collapsed .collapse-toggle::after {
   content: '▸';
 }
 .card.collapsed > :not(.card-title):not(.card-head) {
