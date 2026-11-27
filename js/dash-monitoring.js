@@ -1,0 +1,361 @@
+const HA_URL = window.location.origin.startsWith('http') && window.location.hostname !== '' && window.location.hostname !== 'localhost'
+    ? window.location.origin : 'http://192.168.0.220:8123';
+  const MANUAL_TOKEN_KEY = 'hass_manual_token';
+  const THEME_KEY = 'hass_dashboard_theme';
+
+  function applyTheme(m) {
+    const r = document.documentElement, b = document.getElementById('theme-toggle');
+    if (m === 'light') { r.setAttribute('data-theme', 'light'); b.textContent = '☀️ Licht'; }
+    else if (m === 'dark') { r.setAttribute('data-theme', 'dark'); b.textContent = '🌙 Donker'; }
+    else { r.removeAttribute('data-theme'); b.textContent = '🌓 Auto'; }
+  }
+  let curTheme = localStorage.getItem(THEME_KEY) || 'auto';
+  applyTheme(curTheme);
+  document.getElementById('theme-toggle').addEventListener('click', () => {
+    const o = ['auto', 'light', 'dark'];
+    curTheme = o[(o.indexOf(curTheme) + 1) % 3];
+    if (curTheme === 'auto') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, curTheme);
+    applyTheme(curTheme);
+  });
+
+  setInterval(() => document.getElementById('clock').textContent = new Date().toLocaleTimeString('nl-BE'), 1000);
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('nl-BE');
+
+  function getAuthToken() {
+    const manual = localStorage.getItem(MANUAL_TOKEN_KEY);
+    if (manual) return manual;
+    try {
+      const raw = localStorage.getItem('hassTokens') || (window.parent && window.parent.localStorage && window.parent.localStorage.getItem('hassTokens'));
+      if (raw) { const p = JSON.parse(raw); if (p && p.access_token) return p.access_token; }
+    } catch (e) {}
+    return null;
+  }
+
+  function openTokenModal(msg = '') {
+    const el = document.getElementById('token-error');
+    el.textContent = msg; el.style.display = msg ? 'block' : 'none';
+    document.getElementById('token-modal').classList.add('open');
+  }
+  document.getElementById('token-reset-btn').addEventListener('click', () => openTokenModal());
+  document.getElementById('token-save-btn').addEventListener('click', async () => {
+    const val = document.getElementById('token-input').value.trim();
+    if (!val) return;
+    localStorage.setItem(MANUAL_TOKEN_KEY, val);
+    authPaused = false;
+    try {
+      await fetchAllStates();
+      document.getElementById('token-input').value = '';
+      document.getElementById('token-modal').classList.remove('open');
+      refresh();
+    } catch (e) {
+      openTokenModal(`Verbinding mislukt (${e.message}). Open via ${HA_URL}/local/dashmonitoring.html.`);
+    }
+  });
+
+  let authPaused = false;
+  async function fetchAllStates() {
+    if (authPaused) throw new Error('Wachten op geldig token');
+    const token = getAuthToken();
+    if (!token) { authPaused = true; openTokenModal(); throw new Error('Geen token'); }
+    const res = await fetch(`${HA_URL}/api/states`, { headers: { Authorization: `Bearer ${token}` } });
+    if (res.status === 401 || res.status === 403) { authPaused = true; localStorage.removeItem(MANUAL_TOKEN_KEY); openTokenModal(); throw new Error('Ongeldig token'); }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    authPaused = false;
+    return res.json();
+  }
+
+  async function runSpeedtest() {
+    const token = getAuthToken();
+    const btn = document.getElementById('btn-speedtest');
+    if (!token || !btn) return;
+    btn.textContent = '⏳ Bezig...';
+    btn.disabled = true;
+    try {
+      await fetch(`${HA_URL}/api/services/homeassistant/update_entity`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ entity_id: ['sensor.ookla_speedtest', 'sensor.speedtest_download'] })
+      });
+    } catch (e) {}
+    setTimeout(() => {
+      btn.textContent = '▶ Speedtest';
+      btn.style.borderColor = '';
+      btn.disabled = false;
+      refresh();
+      refreshNetChart();
+    }, 5000);
+  }
+
+  async function runFasttest() {
+    const token = getAuthToken();
+    const btn = document.getElementById('btn-fasttest');
+    if (!token || !btn) return;
+    btn.textContent = '⏳ Fast.com...';
+    btn.style.borderColor = 'var(--warn)';
+    btn.disabled = true;
+    let ok = false;
+    try {
+      const res = await fetch(`${HA_URL}/api/services/homeassistant/update_entity`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ entity_id: ['sensor.fast_com_speedtest'] })
+      });
+      ok = res.ok;
+    } catch (e) {}
+    setTimeout(() => {
+      btn.textContent = ok ? '✔ Klaar' : '⚠ Fout';
+      btn.style.borderColor = ok ? 'var(--ok)' : 'var(--alert)';
+      refresh();
+      refreshNetChart();
+      setTimeout(() => {
+        btn.textContent = '⚡ Fast.com';
+        btn.style.borderColor = '';
+        btn.disabled = false;
+      }, 2000);
+    }, 5000);
+  }
+
+  async function refresh() {
+    const pill = document.getElementById('conn-pill'), dot = document.getElementById('conn-dot');
+    try {
+      const list = await fetchAllStates();
+      const map = {};
+      list.forEach(x => { if (x && x.entity_id) map[x.entity_id] = x; });
+      const get = id => map[id]?.state ?? null;
+
+      pill.textContent = 'LIVE'; pill.classList.remove('error'); dot.style.background = 'var(--ok)';
+      document.getElementById('status-sub').textContent = 'Systeem- & batterijmonitoring actief';
+
+      // Systeem
+      const cpu = parseFloat(get('sensor.system_monitor_processor_use'));
+      const ram = parseFloat(get('sensor.system_monitor_geheugengebruik'));
+      document.getElementById('sys-cpu').textContent = isNaN(cpu) ? '—%' : `${cpu.toFixed(0)}%`;
+      document.getElementById('sys-ram').textContent = isNaN(ram) ? '—%' : `${ram.toFixed(0)}%`;
+
+      // Netwerk
+      const inet = get('binary_sensor.internet_verbinding') === 'on';
+      const inetEl = document.getElementById('inet-stat');
+      inetEl.textContent = inet ? 'Online' : 'Offline';
+      inetEl.className = inet ? 'ok' : 'alert';
+      const ookla = map['sensor.ookla_speedtest'];
+      const fast = map['sensor.fast_com_speedtest'];
+      const useFast = fast && fast.state && fast.state !== 'unavailable' && fast.state !== 'unknown' &&
+        (!ookla || !ookla.last_updated || new Date(fast.last_updated) >= new Date(ookla.last_updated));
+      let down, up, ping;
+      if (useFast) {
+        down = parseFloat(fast.state || 0).toFixed(0);
+        up = parseFloat(get('sensor.speedtest_upload') || 0).toFixed(0);
+        ping = parseFloat(get('sensor.speedtest_ping') || 0).toFixed(0);
+      } else if (ookla && ookla.state && ookla.state !== 'unavailable' && ookla.state !== 'unknown') {
+        down = parseFloat(ookla.state || 0).toFixed(0);
+        const upBw = parseFloat(ookla.attributes?.upload?.bandwidth ?? ookla.attributes?.upload);
+        up = !isNaN(upBw) ? (upBw > 10000 ? (upBw * 8) / 1000000 : upBw).toFixed(0) : parseFloat(get('sensor.speedtest_upload') || 0).toFixed(0);
+        const pLat = ookla.attributes?.ping?.latency;
+        ping = pLat !== undefined ? parseFloat(pLat).toFixed(0) : parseFloat(get('sensor.speedtest_ping') || 0).toFixed(0);
+      } else {
+        down = parseFloat(get('sensor.speedtest_download') || 0).toFixed(0);
+        up = parseFloat(get('sensor.speedtest_upload') || 0).toFixed(0);
+        ping = parseFloat(get('sensor.speedtest_ping') || 0).toFixed(0);
+      }
+      document.getElementById('net-spd').textContent = `${down}/${up} Mbps`;
+      document.getElementById('net-ping').textContent = `${ping} ms`;
+
+      const routerOn = get('binary_sensor.router_verbinding') === 'on';
+      const rEl = document.getElementById('net-router');
+      rEl.textContent = routerOn ? 'Online' : 'Offline';
+      rEl.className = `kpi-val ${routerOn ? 'ok' : 'alert'}`;
+      document.getElementById('net-ip').textContent = get('sensor.myip') ?? '—';
+
+      // Versies, Back-up & Plex
+      const vLoc = get('sensor.versie_lokaal');
+      const vDoc = get('sensor.laatste_versie_docker');
+      const hassEl = document.getElementById('ver-hass');
+      if (vLoc && vDoc && vLoc === vDoc) {
+        hassEl.textContent = 'Up-to-date';
+        hassEl.className = 'kpi-val ok';
+      } else {
+        hassEl.textContent = `${vLoc ?? '—'} / ${vDoc ?? '—'}`;
+        hassEl.className = 'kpi-val warn';
+      }
+      const nasUp = get('update.homenas_update') === 'on';
+      const nasEl = document.getElementById('ver-nas');
+      nasEl.textContent = nasUp ? 'Update!' : 'Up-to-date';
+      nasEl.className = `kpi-val ${nasUp ? 'warn' : 'ok'}`;
+
+      const bakState = get('sensor.backup_backup_manager_state');
+      const bakEl = document.getElementById('bak-state');
+      bakEl.textContent = bakState === 'idle' ? 'OK' : (bakState || '—');
+      bakEl.className = `kpi-val ${bakState === 'idle' ? 'ok' : ''}`;
+
+      const bakLast = get('sensor.backup_last_successful_automatic_backup');
+      if (bakLast && bakLast !== 'unknown' && bakLast !== 'unavailable') {
+        const d = new Date(bakLast);
+        document.getElementById('bak-last').textContent = isNaN(d) ? bakLast : d.toLocaleDateString('nl-BE', { day: '2-digit', month: 'short' }) + ' ' + d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
+      } else {
+        document.getElementById('bak-last').textContent = '—';
+      }
+
+      document.getElementById('plex-streams').textContent = get('sensor.homenas') ?? '—';
+      document.getElementById('ver-web').textContent = get('sensor.laatste_versie_website') ?? '—';
+
+      // Alle apparaat-batterijen verzamelen (exclusief thuisbatterij/housekeeper/solar/ipad)
+      const excludeWords = ['adj0b1302u', 'ha_housekeeper', 'housekeeper', 'solar', 'ipad', 'iphone', '63p15', 'thuisbatterij', 'batterij_vermogen', 'batterij_stroom', 'batterij_spanning', 'batterij_soc', 'mobby'];
+      const batts = [];
+      list.forEach(s => {
+        const eid = s.entity_id.toLowerCase();
+        if (eid === 'binary_sensor.front_door_batterij') return;
+        const dc = s.attributes?.device_class;
+        const unit = s.attributes?.unit_of_measurement;
+        const isBatt = dc === 'battery' || ((eid.startsWith('sensor.') || eid.startsWith('binary_sensor.')) && (eid.includes('battery') || eid.includes('batterij')));
+        if (!isBatt) return;
+        if (s.state === 'unavailable' || s.state === 'unknown') return;
+        if (excludeWords.some(w => eid.includes(w))) return;
+
+        const name = (s.attributes?.friendly_name || s.entity_id).replace(/ batterij| battery/gi, '');
+        if (excludeWords.some(w => name.toLowerCase().includes(w))) return;
+
+        if (eid.startsWith('binary_sensor.')) {
+          const needsReplace = s.state === 'on';
+          batts.push({
+            name,
+            sortVal: needsReplace ? -1 : 101,
+            display: needsReplace ? 'Vervangen!' : 'OK',
+            urgent: needsReplace,
+            low: needsReplace
+          });
+        } else {
+          if (unit && unit !== '%') return;
+          const pct = parseFloat(s.state);
+          if (isNaN(pct) || pct < 0 || pct > 100) return;
+          batts.push({
+            name,
+            sortVal: pct,
+            display: `${Math.round(pct)}%`,
+            urgent: pct <= 10,
+            low: pct <= 25
+          });
+        }
+      });
+
+      // Sorteren op beschikbare capaciteit (laagste / urgent bovenaan)
+      batts.sort((a, b) => a.sortVal - b.sortVal);
+      document.getElementById('batt-count').textContent = `${batts.length} apparaten`;
+
+      // Dringende melding bovenaan (<= 10% of binary_sensor 'on')
+      const urgentList = batts.filter(b => b.urgent);
+      const banner = document.getElementById('urgent-banner');
+      if (urgentList.length > 0) {
+        banner.style.display = 'block';
+        banner.innerHTML = `<strong>⚠️ Dringend batterij vervangen (≤ 10% of waarschuwing):</strong> ` +
+          urgentList.map(b => `${b.name} (${b.display})`).join(' &bull; ');
+      } else {
+        banner.style.display = 'none';
+      }
+
+      const getBattIcon = (name) => {
+        const n = name.toLowerCase();
+        if (n.includes('front door') || n.includes('voordeur') && n.includes('slot') || n.includes('nuki') || n.includes('lock')) return '🔒';
+        if (n.includes('dimmer') || n.includes('switch') || n.includes('knop') || n.includes('tap')) return '🎛️';
+        if (n.includes('sensor') || n.includes('motion') || n.includes('beweging') || n.includes('deur')) return '📡';
+        return '🔋';
+      };
+
+      document.getElementById('batt-grid').innerHTML = batts.map(b => {
+        const cls = b.urgent ? 'crit' : b.low ? 'low' : '';
+        const valCls = b.urgent ? 'alert' : b.low ? 'warn' : 'ok';
+        return `<div class="batt-chip ${cls}"><span class="batt-name" title="${b.name}">${getBattIcon(b.name)} ${b.name}</span><span class="batt-val ${valCls}">${b.display}</span></div>`;
+      }).join('');
+    } catch (e) {
+      pill.textContent = 'OFFLINE'; pill.classList.add('error'); dot.style.background = 'var(--alert)';
+      document.getElementById('status-sub').textContent = `Fout: ${e.message}`;
+    }
+  }
+  refresh();
+  setInterval(refresh, 3000);
+
+  let netChart = null;
+  async function refreshNetChart() {
+    if (authPaused) return;
+    const token = getAuthToken();
+    if (!token) return;
+
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 1, 0, 0);
+    const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+    const since = startOfToday.toISOString();
+    try {
+      const ents = 'sensor.ookla_speedtest,sensor.fast_com_speedtest,sensor.speedtest_download,sensor.speedtest_ping';
+      const res = await fetch(`${HA_URL}/api/history/period/${since}?end_time=${encodeURIComponent(endOfToday.toISOString())}&filter_entity_id=${ents}&minimal_response&no_attributes`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const byId = {};
+      data.forEach(arr => { if (arr && arr.length) byId[arr[0].entity_id] = arr; });
+
+      const dlArr = (byId['sensor.ookla_speedtest'] && byId['sensor.ookla_speedtest'].some(p => !isNaN(parseFloat(p.state))))
+        ? byId['sensor.ookla_speedtest']
+        : (byId['sensor.speedtest_download'] || []);
+      const fastArr = byId['sensor.fast_com_speedtest'] || [];
+      const pingArr = byId['sensor.speedtest_ping'] || [];
+
+      const toHourPt = p => {
+        const d = new Date(p.last_changed);
+        return {
+          d,
+          x: d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600,
+          y: parseFloat(p.state)
+        };
+      };
+
+      const dlPts = dlArr
+        .map(toHourPt)
+        .filter(p => p.d > startOfToday && p.d <= endOfToday && !isNaN(p.y) && p.y >= 0 && p.y < 10000)
+        .sort((a, b) => a.x - b.x);
+      const fastPts = fastArr
+        .map(toHourPt)
+        .filter(p => p.d > startOfToday && p.d <= endOfToday && !isNaN(p.y) && p.y >= 0 && p.y < 10000)
+        .sort((a, b) => a.x - b.x);
+      const pingPts = pingArr
+        .map(toHourPt)
+        .filter(p => p.d > startOfToday && p.d <= endOfToday && !isNaN(p.y) && p.y >= 0 && p.y < 5000)
+        .sort((a, b) => a.x - b.x);
+
+      const fmtHour = v => {
+        const h = Math.floor(v);
+        const m = Math.round((v - h) * 60);
+        return `${String(h).padStart(2, '0')}:${String(m === 60 ? 0 : m).padStart(2, '0')}`;
+      };
+
+      const ctx = document.getElementById('net-chart').getContext('2d');
+      if (netChart) netChart.destroy();
+      netChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          datasets: [
+            { label: 'Speedtest (Mbps)', data: dlPts.map(p => ({ x: p.x, y: p.y })), borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.15)', fill: true, tension: 0.35, pointStyle: 'rect', pointRadius: 5, pointHoverRadius: 7, yAxisID: 'y' },
+            { label: 'Fast.com (Mbps)', data: fastPts.map(p => ({ x: p.x, y: p.y })), borderColor: '#f59e0b', backgroundColor: '#f59e0b', fill: false, tension: 0.35, pointStyle: 'rect', pointRadius: 6, pointHoverRadius: 8, yAxisID: 'y' },
+            { label: 'Ping (ms)', data: pingPts.map(p => ({ x: p.x, y: p.y })), borderColor: '#06b6d4', backgroundColor: 'rgba(6,182,212,0.1)', fill: false, tension: 0.35, pointRadius: 2, yAxisID: 'yPing' }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#94a3b8', boxWidth: 10, font: { size: 11 } } },
+            tooltip: { callbacks: { title: items => items.length ? fmtHour(items[0].parsed.x) : '' } }
+          },
+          scales: {
+            x: {
+              type: 'linear', min: 0, max: 24,
+              ticks: { color: '#64748b', stepSize: 4, font: { size: 10 }, callback: v => `${String(v).padStart(2, '0')}:00` },
+              grid: { display: false }
+            },
+            y: { position: 'left', beginAtZero: true, ticks: { color: '#10b981', maxTicksLimit: 5, font: { size: 10 }, padding: 2 }, grid: { color: 'rgba(148,163,184,0.1)' } },
+            yPing: { position: 'right', beginAtZero: true, ticks: { color: '#06b6d4', maxTicksLimit: 5, font: { size: 10 }, padding: 2 }, grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+    } catch (e) {}
+  }
+  refreshNetChart();
+  setInterval(refreshNetChart, 300000);

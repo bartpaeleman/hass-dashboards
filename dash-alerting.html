@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HASS Alerting &amp; Aanwezigheid</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/dash-alerting.css?v=2">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-dot" id="conn-dot"></div>
+    <div>
+      <h1>HASS Alerting &amp; Aanwezigheid</h1>
+      <span id="status-sub">Verbinden...</span>
+    </div>
+  </div>
+  <div class="header-meta">
+    <button class="theme-btn" id="theme-toggle">🌓 Auto</button>
+    <button class="theme-btn" id="token-reset-btn" title="Toegangstoken instellen">🔑</button>
+    <span class="status-pill" id="conn-pill">LIVE</span>
+    <span class="clock" id="clock">--:--:--</span>
+  </div>
+</header>
+
+<main class="main-grid">
+  <!-- Kolom 1: Aanwezigheid -->
+  <section class="card">
+    <div class="card-title"><span id="title-aanwezigheid">🏠 Aanwezigheid</span></div>
+    <div class="row-2" style="margin-bottom:10px;">
+      <div class="person-box" id="box-bart">
+        <img class="person-avatar" id="img-bart" alt="Bart" style="display:none;">
+        <div class="person-name">Bart: <span id="st-bart">—</span></div>
+        <div class="person-addr" id="addr-bart">—</div>
+      </div>
+      <div class="person-box" id="box-linda">
+        <img class="person-avatar" id="img-linda" alt="Linda" style="display:none;">
+        <div class="person-name">Linda: <span id="st-linda">—</span></div>
+        <div class="person-addr" id="addr-linda">—</div>
+      </div>
+    </div>
+    <div class="row-3" style="margin-bottom:8px;">
+      <button class="btn-tile btn-vert" id="btn-bart-thuis" onclick="toggleEntity('input_boolean.bart_thuis')"><span>Bart</span><span class="btn-badge">—</span></button>
+      <button class="btn-tile btn-vert" id="btn-linda-thuis" onclick="toggleEntity('input_boolean.linda_thuis')"><span>Linda</span><span class="btn-badge">—</span></button>
+      <button class="btn-tile btn-vert" id="btn-gasten-thuis" onclick="toggleEntity('input_boolean.gasten_thuis')"><span>Gasten</span><span class="btn-badge">—</span></button>
+    </div>
+    <button class="btn-tile" id="btn-notify-bart" onclick="toggleEntity('input_boolean.notify_bart')"><span>🔔 Alarmen Bart</span><span class="btn-badge">—</span></button>
+  </section>
+
+  <!-- Kolom 2: Alarm & Beveiliging -->
+  <section class="card">
+    <div class="card-title"><span>🚨 Alarm &amp; Detectie</span><span id="alarm-actief-badge">—</span></div>
+    <button class="btn-tile" id="btn-zone-reset" style="display:none;" onclick="callService('input_text','set_value',{entity_id:'input_text.actieve_zone',value:'Geen melding'})">
+      <span>⚠️ <span id="txt-actieve-zone">—</span></span><span class="btn-badge">Wissen</span>
+    </button>
+    <button class="btn-tile" id="btn-alarm" onclick="toggleEntity('input_boolean.alarm')"><span>🚨 Alarm</span><span class="btn-badge">—</span></button>
+    <button class="btn-tile" id="btn-fake" onclick="toggleEntity('input_boolean.fakepresence')" style="margin-bottom:10px;"><span>🕵️ Presence Faker</span><span class="btn-badge">—</span></button>
+
+    <div class="row-3">
+      <button class="btn-tile btn-vert" id="btn-bew-beneden" onclick="toggleEntity('input_boolean.beweging_detectie_beneden')"><span>Beneden</span><span class="btn-badge">—</span></button>
+      <button class="btn-tile btn-vert" id="btn-bew-boven" onclick="toggleEntity('input_boolean.beweging_detectie_boven')"><span>Boven</span><span class="btn-badge">—</span></button>
+      <button class="btn-tile btn-vert" id="btn-bew-buiten" onclick="toggleEntity('input_boolean.beweging_detectie_buiten')"><span>Tuin</span><span class="btn-badge">—</span></button>
+    </div>
+  </section>
+
+  <!-- Bewegingssensoren (inklapbaar onder Alarm & Detectie) -->
+  <section class="card">
+    <div class="card-title">
+      <span>📡 Bewegingssensoren</span>
+      <span id="motion-summary-badge" class="status-badge ok">🛡️ OK</span>
+    </div>
+    <div class="sensor-grid" id="motion-sensor-grid">
+      <!-- Ingevuld door JS -->
+    </div>
+  </section>
+
+  <!-- Kolom 3: Bedtijd -->
+  <section class="card">
+    <div class="card-title"><span>🛏️ Bedtijd</span></div>
+    <button class="btn-tile" id="btn-bedtijd" onclick="toggleEntity('input_boolean.bedtijd')"><span>🌙 Bedtijd Modus</span><span class="btn-badge">—</span></button>
+    <button class="btn-tile" id="btn-tv-uit" onclick="toggleEntity('input_boolean.tv_uitzetten')"><span>📺 TV Woonkamer Uit</span><span class="btn-badge">—</span></button>
+    <button class="btn-tile" id="btn-tv-slaap" onclick="toggleEntity('input_boolean.tv_slaapkamer_aan')"><span>📺 TV Slaapkamer Aan</span><span class="btn-badge">—</span></button>
+    <button class="btn-tile" id="btn-alle-licht" onclick="toggleEntity('input_boolean.alle_lichten_aan_uit')"><span>💡 Alle Lichten Uit</span><span class="btn-badge">—</span></button>
+    <button class="btn-tile" id="btn-nachtlicht" onclick="toggleEntity('input_boolean.nachtlampjes_aan')"><span>🕯️ Nachtlampjes Aan</span><span class="btn-badge">—</span></button>
+  </section>
+
+  <!-- Kolom 4: Wekker -->
+  <section class="card">
+    <div class="card-title"><span>⏰ Wekker</span></div>
+    <button class="btn-tile" id="btn-wekker" onclick="toggleEntity('input_boolean.wekker')"><span>⏰ Wekker Actief</span><span class="btn-badge">—</span></button>
+
+    <div class="control-row">
+      <label for="sel-wekkerkeuze">Wekkerkeuze</label>
+      <select id="sel-wekkerkeuze"></select>
+    </div>
+
+    <div class="control-row">
+      <label for="inp-wekker-tijd">Wekkertijd</label>
+      <input type="time" id="inp-wekker-tijd">
+    </div>
+
+    <button class="btn-tile" id="btn-wekker-aank" onclick="toggleEntity('input_boolean.wekker_aankondiging')"><span>📢 Wekker Aankondiging</span><span class="btn-badge">—</span></button>
+    <button class="btn-tile" id="btn-wekker-licht" onclick="toggleEntity('input_boolean.wekker_licht')"><span>💡 Wekker Licht</span><span class="btn-badge">—</span></button>
+  </section>
+</main>
+
+<div class="token-modal" id="token-modal">
+  <div class="token-box">
+    <h2>Home Assistant Toegangstoken</h2>
+    <p>Plak eenmalig een <strong>Langlevend toegangstoken</strong> (Profiel → Beveiliging in Home Assistant).</p>
+    <input type="password" id="token-input" placeholder="Plak hier je Long-Lived Access Token..." autocomplete="off">
+    <div id="token-error" style="color: var(--alert); font-size: 0.8rem; margin-bottom: 10px; display: none;"></div>
+    <button id="token-save-btn">Opslaan &amp; Verbinden</button>
+  </div>
+</div>
+
+<script src="js/common.js"></script>
+<script src="js/dash-alerting.js?v=2"></script>
+</body>
+</html>

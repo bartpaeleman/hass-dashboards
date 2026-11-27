@@ -1,0 +1,65 @@
+/* Gedeelde basisstijlen voor alle HASS dashboards */
+:root {
+  --bg: #070b12; --surface: #0f1623; --surface-2: #151e2e; --border: #1e293b;
+  --text: #f1f5f9; --muted: #94a3b8; --dim: #64748b;
+  --ok: #10b981; --alert: #ef4444; --warn: #f59e0b; --info: #3b82f6; --cyan: #06b6d4;
+  --bg-gradient: radial-gradient(circle at 50% 0%, #0f172a 0%, var(--bg) 70%);
+  --card-bg: linear-gradient(180deg, var(--surface) 0%, rgba(15, 22, 35, 0.85) 100%);
+  --title-bg: rgba(0, 0, 0, 0.25);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc; --border: #e2e8f0;
+    --text: #0f172a; --muted: #475569; --dim: #64748b;
+    --bg-gradient: radial-gradient(circle at 50% 0%, #e2e8f0 0%, var(--bg) 70%);
+    --card-bg: #ffffff;
+    --title-bg: rgba(15, 23, 42, 0.05);
+  }
+}
+
+:root[data-theme="light"] {
+  --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc; --border: #e2e8f0;
+  --text: #0f172a; --muted: #475569; --dim: #64748b;
+  --bg-gradient: radial-gradient(circle at 50% 0%, #e2e8f0 0%, var(--bg) 70%);
+  --card-bg: #ffffff;
+  --title-bg: rgba(15, 23, 42, 0.05);
+}
+
+/* Donkerdere titel-balk & inklapbare secties */
+.card-title, .card-head {
+  background: var(--title-bg);
+  padding: 8px 12px !important;
+  margin: -4px -4px 10px -4px !important;
+  border-radius: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+.card-title::after, .card-head::after {
+  content: '▾';
+  font-size: 0.85rem;
+  color: var(--dim);
+  margin-left: 8px;
+}
+.card.collapsed .card-title, .card.collapsed .card-head {
+  margin-bottom: 0 !important;
+}
+.card.collapsed .card-title::after, .card.collapsed .card-head::after {
+  content: '▸';
+}
+.card.collapsed > :not(.card-title):not(.card-head) {
+  display: none !important;
+}
+
+/* ── Smartphone leesbaarheid (~1.3x) ── */
+@media (max-width: 640px) {
+  html { font-size: 20px; }
+  header .brand h1 { font-size: 18px !important; }
+  header .brand span, header .header-meta, header .theme-btn, header .status-pill { font-size: 12px !important; }
+  .card-title, .card-head { font-size: 0.78rem !important; }
+  .tile-label, .kpi-label, .stat-lbl, .sub-lbl { font-size: 0.78rem !important; }
+  .tile-val, .kpi-val, .stat-val, .sub-val { font-size: 1.1rem !important; }
+  .btn-tile, .l-btn, .fan-btn, .act-btn, .mode-btn { font-size: 0.85rem !important; }
+  .batt-chip, .anniv-meta, .media-now { font-size: 0.82rem !important; }
+  .anniv-name, .media-name, .room-name { font-size: 0.95rem !important; }
+}

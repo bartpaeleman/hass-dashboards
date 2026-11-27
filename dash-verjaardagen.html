@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HASS Jubilea</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/dash-verjaardagen.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-dot" id="conn-dot"></div>
+    <div>
+      <h1>HASS Jubilea</h1>
+      <span id="status-sub">Verbinden...</span>
+    </div>
+  </div>
+  <div class="header-meta">
+    <button class="theme-btn" id="theme-toggle">🌓 Auto</button>
+    <button class="theme-btn" id="token-reset-btn" title="Toegangstoken instellen">🔑</button>
+    <span class="status-pill" id="conn-pill">LIVE</span>
+    <span class="clock" id="clock">--:--:--</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <div class="card-title"><span>🎂 Aankomende Verjaardagen (komende 7 dagen)</span></div>
+    <div id="upcoming-wrap"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-title"><span>📋 Alle Jubilea</span><span id="total-count">—</span></div>
+    <div class="anniv-grid" id="all-grid"></div>
+  </section>
+</main>
+
+<div class="token-modal" id="token-modal">
+  <div class="token-box">
+    <h2>Home Assistant Toegangstoken</h2>
+    <p>Plak eenmalig een <strong>Langlevend toegangstoken</strong> (Profiel → Beveiliging in Home Assistant).</p>
+    <input type="password" id="token-input" placeholder="Plak hier je Long-Lived Access Token..." autocomplete="off">
+    <div id="token-error" style="color: var(--alert); font-size: 0.8rem; margin-bottom: 10px; display: none;"></div>
+    <button id="token-save-btn">Opslaan &amp; Verbinden</button>
+  </div>
+</div>
+
+<script src="js/common.js"></script>
+<script src="js/dash-verjaardagen.js"></script>
+</body>
+</html>

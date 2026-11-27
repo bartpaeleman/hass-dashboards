@@ -1,0 +1,230 @@
+const HA_URL = window.location.origin.startsWith('http') && window.location.hostname !== '' && window.location.hostname !== 'localhost'
+    ? window.location.origin : 'http://192.168.0.220:8123';
+  const MANUAL_TOKEN_KEY = 'hass_manual_token';
+  const THEME_KEY = 'hass_dashboard_theme';
+
+  function applyTheme(m) {
+    const r = document.documentElement, b = document.getElementById('theme-toggle');
+    if (m === 'light') { r.setAttribute('data-theme', 'light'); b.textContent = '☀️ Licht'; }
+    else if (m === 'dark') { r.setAttribute('data-theme', 'dark'); b.textContent = '🌙 Donker'; }
+    else { r.removeAttribute('data-theme'); b.textContent = '🌓 Auto'; }
+  }
+  let curTheme = localStorage.getItem(THEME_KEY) || 'auto';
+  applyTheme(curTheme);
+  document.getElementById('theme-toggle').addEventListener('click', () => {
+    const o = ['auto', 'light', 'dark'];
+    curTheme = o[(o.indexOf(curTheme) + 1) % 3];
+    if (curTheme === 'auto') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, curTheme);
+    applyTheme(curTheme);
+  });
+
+  setInterval(() => document.getElementById('clock').textContent = new Date().toLocaleTimeString('nl-BE'), 1000);
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('nl-BE');
+
+  function getAuthToken() {
+    const manual = localStorage.getItem(MANUAL_TOKEN_KEY);
+    if (manual) return manual;
+    try {
+      const raw = localStorage.getItem('hassTokens') || (window.parent && window.parent.localStorage && window.parent.localStorage.getItem('hassTokens'));
+      if (raw) { const p = JSON.parse(raw); if (p && p.access_token) return p.access_token; }
+    } catch (e) {}
+    return null;
+  }
+
+  function openTokenModal(msg = '') {
+    const el = document.getElementById('token-error');
+    el.textContent = msg; el.style.display = msg ? 'block' : 'none';
+    document.getElementById('token-modal').classList.add('open');
+  }
+  document.getElementById('token-reset-btn').addEventListener('click', () => openTokenModal());
+  document.getElementById('token-save-btn').addEventListener('click', async () => {
+    const val = document.getElementById('token-input').value.trim();
+    if (!val) return;
+    localStorage.setItem(MANUAL_TOKEN_KEY, val);
+    authPaused = false;
+    try {
+      await fetchAllStates();
+      document.getElementById('token-input').value = '';
+      document.getElementById('token-modal').classList.remove('open');
+      refresh();
+    } catch (e) {
+      openTokenModal(`Verbinding mislukt (${e.message}). Open via ${HA_URL}/local/dash-alerting.html.`);
+    }
+  });
+
+  let authPaused = false;
+  async function fetchAllStates() {
+    if (authPaused) throw new Error('Wachten op geldig token');
+    const token = getAuthToken();
+    if (!token) { authPaused = true; openTokenModal(); throw new Error('Geen token'); }
+    const res = await fetch(`${HA_URL}/api/states`, { headers: { Authorization: `Bearer ${token}` } });
+    if (res.status === 401 || res.status === 403) { authPaused = true; openTokenModal(); throw new Error('Ongeldig token'); }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    authPaused = false;
+    return res.json();
+  }
+
+  async function callService(domain, service, data = {}) {
+    const token = getAuthToken();
+    if (!token) return;
+    await fetch(`${HA_URL}/api/services/${domain}/${service}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    setTimeout(refresh, 350);
+  }
+
+  function toggleEntity(entityId) {
+    callService('input_boolean', 'toggle', { entity_id: entityId });
+  }
+
+  document.getElementById('sel-wekkerkeuze').addEventListener('change', (e) => {
+    callService('input_select', 'select_option', { entity_id: 'input_select.wekkerkeuze', option: e.target.value });
+  });
+
+  document.getElementById('inp-wekker-tijd').addEventListener('change', (e) => {
+    if (e.target.value) {
+      callService('input_datetime', 'set_datetime', { entity_id: 'input_datetime.tijd_alarm', time: e.target.value + ':00' });
+    }
+  });
+
+  function setBtn(id, state, onCls = 'on-ok', onText = 'AAN', offText = 'UIT') {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const isOn = state === 'on';
+    el.classList.remove('on-ok', 'on-alert', 'on-info');
+    if (isOn) el.classList.add(onCls);
+    const badge = el.querySelector('.btn-badge');
+    if (badge) badge.textContent = isOn ? onText : offText;
+  }
+
+  async function refresh() {
+    const pill = document.getElementById('conn-pill'), dot = document.getElementById('conn-dot');
+    try {
+      const list = await fetchAllStates();
+      const map = {};
+      list.forEach(x => { if (x && x.entity_id) map[x.entity_id] = x; });
+      const get = id => map[id]?.state ?? null;
+
+      pill.textContent = 'LIVE'; pill.classList.remove('error'); dot.style.background = 'var(--ok)';
+      document.getElementById('status-sub').textContent = 'Alerting & bediening actief';
+
+      // Personen
+      const updatePerson = (ent, imgId, stId, addrId, addrEnt) => {
+        const isHome = get(ent) === 'home';
+        document.getElementById(stId).textContent = isHome ? 'Thuis' : 'Weg';
+        document.getElementById(addrId).textContent = get(addrEnt) || 'Adres onbekend';
+        const pic = map[ent]?.attributes?.entity_picture;
+        const imgEl = document.getElementById(imgId);
+        if (pic) {
+          imgEl.src = pic.startsWith('http') ? pic : `${HA_URL}${pic}`;
+          imgEl.style.display = 'block';
+          imgEl.className = `person-avatar ${isHome ? 'home' : 'away'}`;
+        }
+      };
+      updatePerson('person.bartp', 'img-bart', 'st-bart', 'addr-bart', 'sensor.b63p15_geocoded_location');
+      updatePerson('person.linda', 'img-linda', 'st-linda', 'addr-linda', 'sensor.iphone_linda_geocoded_location');
+
+      const iemandThuis = get('input_boolean.aanwezig') === 'on';
+      document.getElementById('title-aanwezigheid').textContent = iemandThuis
+        ? '🏠 Aanwezigheid (Iemand thuis)'
+        : '🏠 Aanwezigheid (Niemand thuis)';
+
+      setBtn('btn-bart-thuis', get('input_boolean.bart_thuis'), 'on-ok', 'Aanwezig', 'Afwezig');
+      setBtn('btn-linda-thuis', get('input_boolean.linda_thuis'), 'on-ok', 'Aanwezig', 'Afwezig');
+      setBtn('btn-gasten-thuis', get('input_boolean.gasten_thuis'), 'on-ok', 'JA', 'NEE');
+      setBtn('btn-notify-bart', get('input_boolean.notify_bart'), 'on-info');
+
+      // Alarm & Detectie
+      const alarmActief = get('input_boolean.alarm_actief') === 'on';
+      document.getElementById('alarm-actief-badge').textContent = alarmActief ? '🚨 ACTIEF' : '🛡️ OK';
+      const zone = get('input_text.actieve_zone');
+      const zBtn = document.getElementById('btn-zone-reset');
+      if (zone && zone !== 'Geen melding' && zone !== 'unknown') {
+        zBtn.style.display = 'flex';
+        zBtn.classList.add('on-alert');
+        document.getElementById('txt-actieve-zone').textContent = zone;
+      } else {
+        zBtn.style.display = 'none';
+      }
+      setBtn('btn-alarm', get('input_boolean.alarm'), 'on-alert');
+      setBtn('btn-fake', get('input_boolean.fakepresence'), 'on-info');
+      setBtn('btn-bew-beneden', get('input_boolean.beweging_detectie_beneden'), 'on-alert');
+      setBtn('btn-bew-boven', get('input_boolean.beweging_detectie_boven'), 'on-alert');
+      setBtn('btn-bew-buiten', get('input_boolean.beweging_detectie_buiten'), 'on-alert');
+
+      // Bewegingssensoren
+      const MOTION_SENSORS = [
+        { name: 'Voordeur',  motion: 'binary_sensor.voordeur_motion',      batt: 'sensor.voordeur_sensor_battery',      temp: 'sensor.voordeur_sensor_temperature',      lux: 'sensor.voordeur_sensor_illuminance' },
+        { name: 'Inkomhal',  motion: 'binary_sensor.inkomhal_sensor_motion', batt: 'sensor.inkomhal_sensor_battery',      temp: 'sensor.inkomhal_sensor_temperature',      lux: 'sensor.inkomhal_sensor_illuminance' },
+        { name: 'Eetkamer',  motion: 'binary_sensor.eetkamer_sensor_motion', batt: 'sensor.eetkamer_sensor_battery',      temp: 'sensor.eetkamer_sensor_temperature',      lux: 'sensor.eetkamer_sensor_illuminance' },
+        { name: 'Trap',      motion: 'binary_sensor.trap_sensor_motion',     batt: 'sensor.trap_sensor_battery',          temp: 'sensor.trap_sensor_temperature',          lux: 'sensor.trap_sensor_illuminance' },
+        { name: '1e Verd.',  motion: 'binary_sensor.1e_verdieping_sensor_motion', batt: 'sensor.1e_verdieping_sensor_battery', temp: 'sensor.1e_verdieping_sensor_temperature', lux: 'sensor.1e_verdieping_sensor_illuminance' },
+        { name: '2de Verd.', motion: 'binary_sensor.2de_verdieping_sensor_motion', batt: 'sensor.2de_verdieping_sensor_battery', temp: 'sensor.2de_verdieping_sensor_temperature', lux: 'sensor.2de_verdieping_sensor_illuminance' },
+        { name: 'Buiten',    motion: 'binary_sensor.achterdeur_motion',    batt: 'sensor.buitenlicht_sensor_battery',   temp: 'sensor.buitenlicht_sensor_temperature',   lux: 'sensor.buitenlicht_sensor_illuminance' }
+      ];
+      let anyMotion = false;
+      const motionGrid = document.getElementById('motion-sensor-grid');
+      if (motionGrid) {
+        motionGrid.innerHTML = MOTION_SENSORS.map(s => {
+          const isMotion = get(s.motion) === 'on';
+          if (isMotion) anyMotion = true;
+          const bRaw = get(s.batt);
+          const bVal = bRaw !== null && !isNaN(parseInt(bRaw)) ? parseInt(bRaw) : null;
+          const bColor = bVal === null ? 'var(--dim)' : bVal > 60 ? 'var(--ok)' : bVal > 25 ? 'var(--warn)' : 'var(--alert)';
+          const tRaw = get(s.temp);
+          const tVal = tRaw !== null && !isNaN(parseFloat(tRaw)) ? `${parseFloat(tRaw).toFixed(1)}°C` : '—';
+          const lRaw = get(s.lux);
+          const lVal = lRaw !== null && !isNaN(parseFloat(lRaw)) ? `${Math.round(parseFloat(lRaw))} lx` : '—';
+          return `
+            <div class="sensor-card ${isMotion ? 'alert' : 'ok'}">
+              <div class="sensor-top">
+                <div class="sensor-name"><span class="sensor-dot"></span>${s.name}</div>
+                <span class="sensor-pill">${isMotion ? 'Beweging' : 'OK'}</span>
+              </div>
+              <div class="sensor-meta">
+                <span style="color:${bColor}">🔋 ${bVal !== null ? bVal + '%' : '—'}</span>
+                <span>🌡️ ${tVal}</span>
+                <span>☀️ ${lVal}</span>
+              </div>
+            </div>`;
+        }).join('');
+        const sumBadge = document.getElementById('motion-summary-badge');
+        if (sumBadge) {
+          sumBadge.className = `status-badge ${anyMotion ? 'alert' : 'ok'}`;
+          sumBadge.textContent = anyMotion ? '🚨 Beweging' : '🛡️ OK';
+        }
+      }
+
+      // Bedtijd
+      setBtn('btn-bedtijd', get('input_boolean.bedtijd'));
+      setBtn('btn-tv-uit', get('input_boolean.tv_uitzetten'));
+      setBtn('btn-tv-slaap', get('input_boolean.tv_slaapkamer_aan'));
+      setBtn('btn-alle-licht', get('input_boolean.alle_lichten_aan_uit'));
+      setBtn('btn-nachtlicht', get('input_boolean.nachtlampjes_aan'));
+
+      // Wekker
+      setBtn('btn-wekker', get('input_boolean.wekker'));
+      setBtn('btn-wekker-aank', get('input_boolean.wekker_aankondiging'));
+      setBtn('btn-wekker-licht', get('input_boolean.wekker_licht'));
+
+      const sel = document.getElementById('sel-wekkerkeuze');
+      const opts = map['input_select.wekkerkeuze']?.attributes?.options || [];
+      if (opts.length && sel.options.length !== opts.length) {
+        sel.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
+      }
+      if (get('input_select.wekkerkeuze')) sel.value = get('input_select.wekkerkeuze');
+
+      const timeInp = document.getElementById('inp-wekker-tijd');
+      const tVal = get('input_datetime.tijd_alarm');
+      if (tVal && document.activeElement !== timeInp) {
+        timeInp.value = tVal.slice(0, 5);
+      }
+    } catch (e) {
+      pill.textContent = 'OFFLINE'; pill.classList.add('error'); dot.style.background = 'var(--alert)';
+      document.getElementById('status-sub').textContent = `Fout: ${e.message}`;
+    }
+  }
+  refresh();
+  setInterval(refresh, 3000);

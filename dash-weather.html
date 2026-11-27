@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HASS Weer &amp; Buienradar</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/dash-weather.css?v=1">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-dot" id="conn-dot"></div>
+    <div>
+      <h1>HASS Weer &amp; Buienradar</h1>
+      <span id="status-sub">Verbinden...</span>
+    </div>
+  </div>
+  <div class="header-meta">
+    <button class="theme-btn" id="theme-toggle">🌓 Auto</button>
+    <button class="theme-btn" id="token-reset-btn" title="Toegangstoken instellen">🔑</button>
+    <span class="status-pill" id="conn-pill">LIVE</span>
+    <span class="clock" id="clock">--:--:--</span>
+  </div>
+</header>
+
+<main class="main-grid">
+  <!-- Kolom 1: Actueel Weer & Details -->
+  <section class="card" id="card-current">
+    <div class="card-title">
+      <span>🌤️ Actueel Weer</span>
+      <span id="loc-badge" class="loc-badge">—</span>
+    </div>
+    <div class="current-hero">
+      <img id="cur-icon" class="cur-icon" src="https://cdn.jsdelivr.net/gh/basmilius/weather-icons/production/fill/all/partly-cloudy-day.svg" alt="Weer">
+      <div>
+        <div class="cur-temp" id="cur-temp">--°C</div>
+        <div class="cur-desc" id="cur-desc">Laden...</div>
+        <div class="cur-feels" id="cur-feels">Gevoelstemp: —</div>
+      </div>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric-box">
+        <span class="metric-lbl">💧 Vochtigheid</span>
+        <span class="metric-val" id="cur-hum">—%</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-lbl">💨 Wind</span>
+        <span class="metric-val" id="cur-wind">— km/u</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-lbl">🧭 Luchtdruk</span>
+        <span class="metric-val" id="cur-press">— hPa</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-lbl">☀️ UV-Index</span>
+        <span class="metric-val" id="cur-uv">—</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-lbl">🌅 Zonsopkomst</span>
+        <span class="metric-val" id="sun-rise">—</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-lbl">🌇 Zonsondergang</span>
+        <span class="metric-val" id="sun-set">—</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Kolom 2: Buienradar -->
+  <section class="card" id="card-radar">
+    <div class="card-title">
+      <span>🌧️ Buienradar</span>
+      <span id="radar-time" class="loc-badge">Live</span>
+    </div>
+    <div class="radar-wrap">
+      <img id="radar-img" class="radar-img" src="https://image.buienradar.nl/2.0/image/animation/RadarMapRainNL?height=512&width=550&renderBackground=True&renderBranding=False&renderText=True" alt="Buienradar">
+    </div>
+    <div class="radar-footer">
+      <span>Neerslagradar (NL / BE)</span>
+      <button class="refresh-mini-btn" id="radar-refresh-btn">↻ Ververs radar</button>
+    </div>
+  </section>
+
+  <!-- Kolom 3: Uurlijkse Voorspelling -->
+  <section class="card" id="card-hourly">
+    <div class="card-title"><span>🕒 Komende Uren</span></div>
+    <div class="hourly-strip" id="hourly-strip">
+      <!-- Ingevuld door JS -->
+    </div>
+  </section>
+
+  <!-- Kolom 4: 7-Daagse Voorspelling -->
+  <section class="card" id="card-daily">
+    <div class="card-title"><span>📅 7-Daagse Voorspelling</span></div>
+    <div class="daily-list" id="daily-list">
+      <!-- Ingevuld door JS -->
+    </div>
+  </section>
+</main>
+
+<div class="token-modal" id="token-modal">
+  <div class="token-box">
+    <h2>Home Assistant Toegangstoken</h2>
+    <p>Plak eenmalig een <strong>Langlevend toegangstoken</strong> (Profiel → Beveiliging in Home Assistant).</p>
+    <input type="password" id="token-input" placeholder="Plak hier je Long-Lived Access Token..." autocomplete="off">
+    <div id="token-error" style="color: var(--alert); font-size: 0.8rem; margin-bottom: 10px; display: none;"></div>
+    <button id="token-save-btn">Opslaan &amp; Verbinden</button>
+  </div>
+</div>
+
+<script src="js/common.js"></script>
+<script src="js/dash-weather.js?v=1"></script>
+</body>
+</html>

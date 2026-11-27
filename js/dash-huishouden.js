@@ -1,0 +1,361 @@
+const HA_URL = window.location.origin.startsWith('http') && window.location.hostname !== '' && window.location.hostname !== 'localhost'
+    ? window.location.origin : 'http://192.168.0.220:8123';
+  const MANUAL_TOKEN_KEY = 'hass_manual_token';
+  const THEME_KEY = 'hass_dashboard_theme';
+
+  function applyTheme(m) {
+    const r = document.documentElement, b = document.getElementById('theme-toggle');
+    if (m === 'light') { r.setAttribute('data-theme', 'light'); b.textContent = '☀️ Licht'; }
+    else if (m === 'dark') { r.setAttribute('data-theme', 'dark'); b.textContent = '🌙 Donker'; }
+    else { r.removeAttribute('data-theme'); b.textContent = '🌓 Auto'; }
+  }
+  let curTheme = localStorage.getItem(THEME_KEY) || 'auto';
+  applyTheme(curTheme);
+  document.getElementById('theme-toggle').addEventListener('click', () => {
+    const o = ['auto', 'light', 'dark'];
+    curTheme = o[(o.indexOf(curTheme) + 1) % 3];
+    if (curTheme === 'auto') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, curTheme);
+    applyTheme(curTheme);
+  });
+
+  function updateDateTime() {
+    const now = new Date();
+    document.getElementById('clock').textContent = now.toLocaleTimeString('nl-BE');
+    document.getElementById('date-line').textContent = now.toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  setInterval(updateDateTime, 1000);
+  updateDateTime();
+
+  function getAuthToken() {
+    const manual = localStorage.getItem(MANUAL_TOKEN_KEY);
+    if (manual) return manual;
+    try {
+      const raw = localStorage.getItem('hassTokens') || (window.parent && window.parent.localStorage && window.parent.localStorage.getItem('hassTokens'));
+      if (raw) { const p = JSON.parse(raw); if (p && p.access_token) return p.access_token; }
+    } catch (e) {}
+    return null;
+  }
+
+  function openTokenModal(msg = '') {
+    const el = document.getElementById('token-error');
+    el.textContent = msg; el.style.display = msg ? 'block' : 'none';
+    document.getElementById('token-modal').classList.add('open');
+  }
+  document.getElementById('token-reset-btn').addEventListener('click', () => openTokenModal());
+  document.getElementById('token-save-btn').addEventListener('click', async () => {
+    const val = document.getElementById('token-input').value.trim();
+    if (!val) return;
+    localStorage.setItem(MANUAL_TOKEN_KEY, val);
+    authPaused = false;
+    try {
+      await fetchAllStates();
+      document.getElementById('token-input').value = '';
+      document.getElementById('token-modal').classList.remove('open');
+      refresh();
+    } catch (e) {
+      openTokenModal(`Verbinding mislukt (${e.message}). Open via ${HA_URL}/local/dash-huishouden.html.`);
+    }
+  });
+
+  let authPaused = false;
+  async function fetchAllStates() {
+    if (authPaused) throw new Error('Wachten op geldig token');
+    const token = getAuthToken();
+    if (!token) { authPaused = true; openTokenModal(); throw new Error('Geen token'); }
+    const res = await fetch(`${HA_URL}/api/states`, { headers: { Authorization: `Bearer ${token}` } });
+    if (res.status === 401 || res.status === 403) { authPaused = true; localStorage.removeItem(MANUAL_TOKEN_KEY); openTokenModal(); throw new Error('Ongeldig token'); }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    authPaused = false;
+    return res.json();
+  }
+
+  async function callService(domain, service, data = {}) {
+    const token = getAuthToken();
+    if (!token) return;
+    await fetch(`${HA_URL}/api/services/${domain}/${service}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    setTimeout(refresh, 400);
+  }
+
+  let currentLockState = 'locked';
+  document.getElementById('alarm-card').addEventListener('click', () => callService('input_text', 'set_value', { entity_id: 'input_text.actieve_zone', value: 'Geen melding' }));
+  document.getElementById('tv-pauze-btn').addEventListener('click', () => callService('script', 'tvpauze_stop', {}));
+  document.getElementById('door-lock-tile').addEventListener('click', () => {
+    callService('lock', currentLockState === 'unlocked' ? 'lock' : 'unlock', { entity_id: 'lock.front_door' });
+  });
+
+  async function refresh() {
+    const pill = document.getElementById('conn-pill'), dot = document.getElementById('conn-dot');
+    try {
+      const list = await fetchAllStates();
+      const map = {};
+      list.forEach(x => { if (x && x.entity_id) map[x.entity_id] = x; });
+      const get = id => map[id]?.state ?? null;
+
+      pill.textContent = 'LIVE'; pill.classList.remove('error'); dot.style.background = 'var(--ok)';
+      document.getElementById('status-sub').textContent = 'Huishouden & apparaten actief';
+
+      // Top Badges
+      const inet = get('binary_sensor.internet_verbinding') === 'on';
+      const badges = [
+        { lbl: `Bart: ${get('device_tracker.bart_iphone') ?? '—'}`, cls: get('device_tracker.bart_iphone') === 'home' ? 'ok' : '' },
+        { lbl: `Linda: ${get('device_tracker.linda') ?? '—'}`, cls: get('device_tracker.linda') === 'home' ? 'ok' : '' },
+        { lbl: `🔋 Batterij: ${get('sensor.adj0b1302u_state_of_charge') ?? '—'}%`, cls: 'ok' },
+        { lbl: `⚡ Net: ${Math.round(parseFloat(get('sensor.electriciteit_netverbruik_nu')) || 0)} W`, cls: 'warn' },
+        { lbl: `🌐 Internet: ${inet ? 'Online' : 'Offline'}`, cls: inet ? 'ok' : 'alert' },
+        { lbl: `🤖 Mobby: ${get('vacuum.mobby') ?? '—'}`, cls: '' },
+        { lbl: `🤖 Dusty: ${get('sensor.roomba_status') ?? '—'}`, cls: '' }
+      ];
+      document.getElementById('badges-bar').innerHTML = badges.map(b => `<span class="badge-pill ${b.cls}">${b.lbl}</span>`).join('');
+
+      // Verjaardagen (0-7 dagen)
+      const annivs = list.filter(s => s.entity_id.startsWith('sensor.anniversary_'))
+        .map(s => ({ days: parseInt(s.state, 10), name: (s.attributes?.friendly_name || s.entity_id).replace(/anniversary_/gi, '').replace(/_/g, ' '), years: s.attributes?.years_at_anniversary ?? '-' }))
+        .filter(a => !isNaN(a.days) && a.days >= 0 && a.days <= 7)
+        .sort((a, b) => a.days - b.days);
+      const annivEl = document.getElementById('anniv-banner');
+      if (annivs.length > 0) {
+        annivEl.style.display = 'block';
+        annivEl.innerHTML = annivs.map(a => {
+          const ico = a.days === 0 ? '🎉' : a.days === 1 ? '🎂' : a.days === 2 ? '🎁' : '📅';
+          const when = a.days === 0 ? 'vandaag!' : a.days === 1 ? 'morgen' : a.days === 2 ? 'overmorgen' : `over ${a.days} dagen`;
+          return `${ico} <strong>${a.name}</strong> (${a.years} jaar) ${when}`;
+        }).join(' &nbsp;|&nbsp; ');
+      } else {
+        annivEl.style.display = 'none';
+      }
+
+      // Alarm / Actieve zone
+      const zone = get('input_text.actieve_zone');
+      const alarmCard = document.getElementById('alarm-card');
+      if (zone && zone !== 'Geen melding' && zone !== 'unknown') {
+        alarmCard.style.display = 'block';
+        const isAlarm = get('input_boolean.alarm') === 'on';
+        alarmCard.className = `card clickable tile ${isAlarm ? 'c-alert' : 'c-warn'}`;
+        document.getElementById('alarm-zone-txt').textContent = zone;
+        document.getElementById('alarm-state-txt').textContent = isAlarm ? 'ALARM STATUS ACTIEF' : 'Systeemstatus: Normaal';
+      } else {
+        alarmCard.style.display = 'none';
+      }
+
+      // TV Pauze
+      const tvScript = get('script.tvpauze');
+      const tvCard = document.getElementById('tv-pauze-card');
+      if (tvScript && tvScript !== 'off') {
+        tvCard.style.display = 'block';
+        document.getElementById('tv-timer-val').textContent = get('timer.tv_pauze') || '00:00';
+        const isOff = get('input_boolean.tv_pauze') === 'off';
+        document.getElementById('tv-pauze-lbl').textContent = isOff ? 'START PAUZE' : 'STOP PAUZE';
+        document.getElementById('tv-pauze-btn').className = `tile clickable ${isOff ? '' : 'c-alert'}`;
+      } else {
+        tvCard.style.display = 'none';
+      }
+
+      // Afval
+      const renderCont = (id, val) => {
+        const el = document.getElementById(id);
+        if (val && val.startsWith('/')) el.innerHTML = `<img class="waste-img" src="${HA_URL}${val}" alt="Container">`;
+        else el.textContent = val || '—';
+      };
+      renderCont('cont-today', get('sensor.container_vandaag'));
+      renderCont('cont-tomorrow', get('sensor.container_morgen'));
+
+      const wastes = [
+        { name: 'RA', ent: 'sensor.afvalophaling_ra', cls: 'c-warn' },
+        { name: 'GFT', ent: 'sensor.afvalophaling_gft', cls: 'c-ok' },
+        { name: 'Papier', ent: 'sensor.afvalophaling_papier', cls: 'c-warn' },
+        { name: 'PMD', ent: 'sensor.afvalophaling_pmd', cls: 'c-info' }
+      ];
+      document.getElementById('waste-grid').innerHTML = wastes.map(w => {
+        const st = get(w.ent) || '—';
+        const soon = ['Vandaag', 'Morgen', 'Overmorgen'].includes(st) || st.includes('Binnen');
+        return `<div class="tile ${soon ? w.cls : ''}"><div class="tile-label">${w.name}</div><div class="tile-val">${st}</div></div>`;
+      }).join('');
+
+      const nlVac = (v, isMop = false) => {
+        if (!v || v === 'unknown' || v === 'unavailable') return '—';
+        const k = String(v).toLowerCase().trim();
+        if (k === 'not_installed') return isMop ? 'UIT' : 'Ontbreekt';
+        const dict = {
+          installed: 'OK', charging: 'Laden', charge_completed: 'Vol', not_charging: 'Niet laden',
+          docked: 'In dok', idle: 'Stand-by', cleaning: 'Bezig', sweeping: 'Stofzuigen',
+          mopping: 'Dweilen', sweeping_and_mopping: 'Zuigen & dweilen', paused: 'Gepauzeerd',
+          returning: 'Naar dok', returning_home: 'Naar dok', error: 'Fout', stuck: 'Vastgelopen',
+          normal: 'OK', sufficient: 'OK', ok: 'OK', low: 'Laag', empty: 'Leeg', full: 'Vol',
+          need_clean: 'Reinigen', washing: 'Wassen', drying: 'Drogen', self_clean: 'Zelfreiniging'
+        };
+        return dict[k] || k.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
+      };
+
+      // Roomba (Dusty)
+      const rStatusRaw = get('sensor.roomba_status') || '—';
+      const rStatus = nlVac(rStatusRaw);
+      document.getElementById('roomba-status').textContent = rStatus;
+      document.getElementById('roomba-st-short').textContent = rStatus;
+      const accu = parseFloat(get('sensor.roomba_accu')) || 0;
+      document.getElementById('roomba-accu').textContent = `${Math.round(accu)}%`;
+      document.getElementById('roomba-accu-tile').className = `tile tile-sm ${accu < 20 ? 'c-alert' : 'c-ok'}`;
+      const binIn = get('binary_sensor.roomba_afvalbak_aanwezig') === 'on';
+      document.getElementById('roomba-bin').textContent = binIn ? 'OK' : 'Mis';
+      document.getElementById('roomba-bin-tile').className = `tile tile-sm ${binIn ? 'c-ok' : 'c-alert'}`;
+      const binFull = get('binary_sensor.roomba_afvalbak_vol') === 'on';
+      document.getElementById('roomba-full').textContent = binFull ? 'Vol' : 'OK';
+      document.getElementById('roomba-full-tile').className = `tile tile-sm ${binFull ? 'c-alert' : 'c-ok'}`;
+
+      // Mobby (Dreame)
+      const mStatus = nlVac(get('sensor.mobby_status') || get('vacuum.mobby'));
+      document.getElementById('mobby-status').textContent = mStatus;
+      const mBatt = parseFloat(get('sensor.mobby_battery_level')) || 0;
+      document.getElementById('mobby-batt').textContent = `${Math.round(mBatt)}%`;
+      document.getElementById('mobby-batt-tile').className = `tile tile-sm ${mBatt < 20 ? 'c-alert' : 'c-ok'}`;
+      document.getElementById('mobby-charge').textContent = nlVac(get('sensor.mobby_charging_status'));
+      document.getElementById('mobby-clean-w').textContent = nlVac(get('sensor.mobby_clean_water_tank_status'));
+      document.getElementById('mobby-dirty-w').textContent = nlVac(get('sensor.mobby_dirty_water_tank_status'));
+      document.getElementById('mobby-bag').textContent = nlVac(get('sensor.mobby_dust_bag_status'));
+      document.getElementById('mobby-mop').textContent = nlVac(get('sensor.mobby_mop_pad'), true);
+
+      // Stofzuiger Alarmen / Meldingen (alleen tonen indien actief, klikbaar om te sluiten)
+      const vacAlerts = [];
+      if (get('binary_sensor.mobby_problem') === 'on') vacAlerts.push('Mobby: Probleem gedetecteerd');
+      const mErr = get('sensor.mobby_error');
+      if (mErr && !['no_error', 'none', 'unknown', 'unavailable', '—'].includes(mErr.toLowerCase())) vacAlerts.push(`Mobby fout: ${mErr}`);
+      const mLowW = get('sensor.mobby_low_water_warning');
+      if (mLowW && !['no_warning', 'none', 'normal', 'off', 'unknown', 'unavailable', '—'].includes(mLowW.toLowerCase())) vacAlerts.push(`Mobby water: ${mLowW}`);
+      if (binFull) vacAlerts.push('Dusty: Afvalbak is vol');
+      if (!binIn && get('binary_sensor.roomba_afvalbak_aanwezig') !== null) vacAlerts.push('Dusty: Afvalbak ontbreekt');
+      if (rStatus.toLowerCase().includes('error') || rStatus.toLowerCase().includes('stuck')) vacAlerts.push(`Dusty: ${rStatus}`);
+
+      const alertBox = document.getElementById('vac-alert-box');
+      const alertKey = vacAlerts.join('|');
+      if (vacAlerts.length > 0 && window._dismissedVacAlert !== alertKey) {
+        alertBox.style.display = 'block';
+        alertBox.innerHTML = `<strong>⚠️ Melding (klik om te sluiten):</strong><br>${vacAlerts.join('<br>')}`;
+        alertBox.onclick = () => { window._dismissedVacAlert = alertKey; alertBox.style.display = 'none'; };
+      } else if (vacAlerts.length === 0) {
+        window._dismissedVacAlert = null;
+        alertBox.style.display = 'none';
+      }
+
+      // Voordeur
+      const doorOpen = get('binary_sensor.front_door') === 'on';
+      document.getElementById('door-open').textContent = doorOpen ? 'Open' : 'Dicht';
+      document.getElementById('door-open-tile').className = `tile ${doorOpen ? 'c-alert' : 'c-ok'}`;
+      currentLockState = get('lock.front_door') || 'locked';
+      const unlocked = currentLockState === 'unlocked';
+      document.getElementById('door-lock').textContent = unlocked ? 'Open' : 'Vast';
+      document.getElementById('door-lock-tile').className = `tile clickable ${unlocked ? 'c-alert' : 'c-ok'}`;
+      const dBatt = parseFloat(get('sensor.front_door_batterij')) || 0;
+      document.getElementById('door-batt').textContent = `${Math.round(dBatt)}%`;
+      document.getElementById('door-batt-tile').className = `tile ${dBatt > 70 ? 'c-ok' : dBatt > 25 ? 'c-warn' : 'c-alert'}`;
+      document.getElementById('door-batt-badge').textContent = get('binary_sensor.front_door_batterij') === 'on' ? '⚠️ Laag' : 'OK';
+
+      // Temperatuur
+      document.getElementById('temp-out').textContent = `Buiten: ${parseFloat(get('sensor.living_climatecontrol_outdoor_temperature') || 0).toFixed(1)}°C`;
+      const temps = [
+        { name: 'Leven', val: parseFloat(get('sensor.woonkamer_temp')), hi: 25, w: 23, lo: 19.5 },
+        { name: 'Slapen', val: parseFloat(get('sensor.slaapkamer_temp')), hi: 25, w: 23, lo: 10 },
+        { name: 'Werken', val: parseFloat(get('sensor.bureau_temp')), hi: 26, w: 23, lo: 18 }
+      ];
+      document.getElementById('temp-grid').innerHTML = temps.map(t => {
+        const c = isNaN(t.val) ? null : t.val.toFixed(1);
+        const cls = c === null ? '' : t.val > t.hi ? 'c-alert' : t.val > t.w ? 'c-warn' : t.val < t.lo ? 'c-info' : 'c-ok';
+        return `<div class="tile ${cls}"><div class="tile-label">${t.name}</div><div class="tile-val">${c ?? '—'}°C</div></div>`;
+      }).join('');
+
+      // Elektriciteit & Energie Vandaag
+      document.getElementById('el-house').textContent = `${Math.round(parseFloat(get('sensor.huisverbruik_totaal')) || 0)} W`;
+      document.getElementById('el-pv').textContent = `${Math.round(parseFloat(get('sensor.adj0b1302u_pv_all_power')) || 0)} W`;
+      const pNet = parseFloat(get('sensor.p1_meter_power')) || 0;
+      document.getElementById('el-net').textContent = `${Math.round(pNet)} W`;
+      document.getElementById('el-net-tile').className = `tile ${pNet <= 0 ? 'c-ok' : pNet <= 600 ? 'c-warn' : 'c-alert'}`;
+      document.getElementById('el-peak').textContent = `${parseFloat(get('sensor.p1_meter_peak_demand_current_month') || 0).toFixed(2)} kW`;
+      document.getElementById('el-batt-soc').textContent = `${Math.round(parseFloat(get('sensor.adj0b1302u_state_of_charge')) || 0)}%`;
+      document.getElementById('el-batt-stat').textContent = get('sensor.batterij_status') || '—';
+
+      document.getElementById('en-elec').textContent = `${parseFloat(get('sensor.electriciteit_vandaag') || 0).toFixed(2)} kWh`;
+      document.getElementById('en-gas').textContent = `${parseFloat(get('sensor.gasverbruik_vandaag') || 0).toFixed(2)} m³`;
+      document.getElementById('en-inj').textContent = `${parseFloat(get('sensor.injectie_vandaag') || 0).toFixed(2)} kWh`;
+    } catch (e) {
+      pill.textContent = 'OFFLINE'; pill.classList.add('error'); dot.style.background = 'var(--alert)';
+      document.getElementById('status-sub').textContent = `Fout: ${e.message}`;
+    }
+  }
+  refresh();
+  setInterval(refresh, 3000);
+
+  // ── Camera & Mobby Kaart Overlay ──
+  let camTimer = null, camEntity = null, camBlobUrl = null;
+  const CAM_PIN_KEY = 'hass_cam_pin';
+
+  function openCamModal(entityId, title, requirePin) {
+    camEntity = entityId;
+    document.getElementById('cam-title').textContent = title;
+    document.getElementById('cam-modal').classList.add('open');
+
+    if (requirePin && sessionStorage.getItem('cam_unlocked') !== '1') {
+      const savedPin = localStorage.getItem(CAM_PIN_KEY);
+      document.getElementById('cam-pin-msg').textContent = savedPin
+        ? 'Voer je pincode in om de camera te bekijken:'
+        : 'Kies eenmalig een pincode voor de camera:';
+      document.getElementById('cam-pin-err').style.display = 'none';
+      document.getElementById('cam-pin-input').value = '';
+      document.getElementById('cam-pin-wrap').style.display = 'block';
+      document.getElementById('cam-img-wrap').style.display = 'none';
+    } else {
+      startCamStream();
+    }
+  }
+
+  document.getElementById('cam-pin-btn').addEventListener('click', () => {
+    const val = document.getElementById('cam-pin-input').value.trim();
+    if (!val) return;
+    const saved = localStorage.getItem(CAM_PIN_KEY);
+    if (!saved) {
+      localStorage.setItem(CAM_PIN_KEY, val);
+    } else if (val !== saved) {
+      const err = document.getElementById('cam-pin-err');
+      err.textContent = 'Onjuiste pincode';
+      err.style.display = 'block';
+      return;
+    }
+    sessionStorage.setItem('cam_unlocked', '1');
+    startCamStream();
+  });
+
+  function startCamStream() {
+    document.getElementById('cam-pin-wrap').style.display = 'none';
+    document.getElementById('cam-img-wrap').style.display = 'block';
+    loadCamFrame();
+    clearInterval(camTimer);
+    camTimer = setInterval(loadCamFrame, 2500);
+  }
+
+  async function loadCamFrame() {
+    if (!camEntity) return;
+    const token = getAuthToken();
+    if (!token) return;
+    try {
+      const res = await fetch(`${HA_URL}/api/camera_proxy/${camEntity}?t=${Date.now()}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      if (camBlobUrl) URL.revokeObjectURL(camBlobUrl);
+      camBlobUrl = URL.createObjectURL(blob);
+      document.getElementById('cam-img').src = camBlobUrl;
+      document.getElementById('cam-status').textContent = `Live bijgewerkt: ${new Date().toLocaleTimeString('nl-BE')}`;
+    } catch (e) {
+      document.getElementById('cam-status').textContent = `Fout bij laden: ${e.message}`;
+    }
+  }
+
+  function closeCamModal() {
+    clearInterval(camTimer);
+    camTimer = null;
+    camEntity = null;
+    if (camBlobUrl) { URL.revokeObjectURL(camBlobUrl); camBlobUrl = null; }
+    document.getElementById('cam-modal').classList.remove('open');
+  }

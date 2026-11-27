@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HASS Monitoring &amp; Batterijen</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/dash-monitoring.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-dot" id="conn-dot"></div>
+    <div>
+      <h1>HASS Monitoring</h1>
+      <span id="status-sub">Verbinden...</span>
+    </div>
+  </div>
+  <div class="header-meta">
+    <button class="theme-btn" id="theme-toggle">🌓 Auto</button>
+    <button class="theme-btn" id="token-reset-btn" title="Toegangstoken instellen">🔑</button>
+    <span class="status-pill" id="conn-pill">LIVE</span>
+    <span class="clock" id="clock">--:--:--</span>
+  </div>
+</header>
+
+<main class="main-grid">
+  <!-- Systeem info (2 rijen van 4 kolommen) -->
+  <section class="card" style="grid-column: 1 / -1;">
+    <div class="card-title"><span>🖥️ Systeem info</span></div>
+    <div class="kpi-row-4">
+      <div class="kpi-box"><div class="kpi-label">CPU Gebruik</div><div class="kpi-val" id="sys-cpu">—%</div></div>
+      <div class="kpi-box"><div class="kpi-label">Geheugen</div><div class="kpi-val" id="sys-ram">—%</div></div>
+      <div class="kpi-box"><div class="kpi-label">HASS Versie</div><div class="kpi-val" id="ver-hass">—</div></div>
+      <div class="kpi-box"><div class="kpi-label">HomeNAS Update</div><div class="kpi-val" id="ver-nas">—</div></div>
+      <div class="kpi-box"><div class="kpi-label">Back-up Status</div><div class="kpi-val" id="bak-state">—</div></div>
+      <div class="kpi-box"><div class="kpi-label">Laatste Back-up</div><div class="kpi-val" id="bak-last">—</div></div>
+      <div class="kpi-box"><div class="kpi-label">Plex Streams</div><div class="kpi-val" id="plex-streams">—</div></div>
+      <div class="kpi-box"><div class="kpi-label">HASS Web</div><div class="kpi-val" id="ver-web">—</div></div>
+    </div>
+  </section>
+
+  <!-- Netwerk -->
+  <section class="card" style="grid-column: 1 / -1;">
+    <div class="card-title">
+      <span>🌐 Netwerk</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="theme-btn" id="btn-speedtest" onclick="runSpeedtest()">▶ Speedtest</button>
+        <button class="theme-btn" id="btn-fasttest" onclick="runFasttest()">⚡ Fast.com</button>
+        <span id="inet-stat">—</span>
+      </div>
+    </div>
+    <div class="kpi-row-4">
+      <div class="kpi-box"><div class="kpi-label">Down / Up</div><div class="kpi-val" id="net-spd">— / —</div></div>
+      <div class="kpi-box"><div class="kpi-label">Ping</div><div class="kpi-val" id="net-ping">— ms</div></div>
+      <div class="kpi-box"><div class="kpi-label">Router</div><div class="kpi-val" id="net-router">—</div></div>
+      <div class="kpi-box"><div class="kpi-label">Extern IP</div><div class="kpi-val" id="net-ip" style="font-size:0.95rem;">—</div></div>
+    </div>
+    <div style="position:relative; height:190px; width:100%; margin-top:4px;">
+      <canvas id="net-chart"></canvas>
+    </div>
+  </section>
+
+  <!-- Batterijen -->
+  <section class="card batt-section">
+    <div class="card-title">
+      <span>🔋 Batterij-monitoring</span>
+      <span id="batt-count">—</span>
+    </div>
+    <div class="urgent-banner" id="urgent-banner"></div>
+    <div class="batt-grid" id="batt-grid"></div>
+  </section>
+</main>
+
+<div class="token-modal" id="token-modal">
+  <div class="token-box">
+    <h2>Home Assistant Toegangstoken</h2>
+    <p>Plak eenmalig een <strong>Langlevend toegangstoken</strong> (Profiel → Beveiliging in Home Assistant).</p>
+    <input type="password" id="token-input" placeholder="Plak hier je Long-Lived Access Token..." autocomplete="off">
+    <div id="token-error" style="color: var(--alert); font-size: 0.8rem; margin-bottom: 10px; display: none;"></div>
+    <button id="token-save-btn">Opslaan &amp; Verbinden</button>
+  </div>
+</div>
+
+<script src="js/common.js"></script>
+<script src="js/dash-monitoring.js"></script>
+</body>
+</html>

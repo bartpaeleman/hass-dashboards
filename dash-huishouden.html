@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HASS Huishouden</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/dash-huishouden.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-dot" id="conn-dot"></div>
+    <div>
+      <h1>HASS Huishouden</h1>
+      <span id="status-sub">Verbinden...</span>
+    </div>
+  </div>
+  <div class="header-meta">
+    <button class="theme-btn" id="theme-toggle">🌓 Auto</button>
+    <button class="theme-btn" id="token-reset-btn" title="Toegangstoken instellen">🔑</button>
+    <span class="status-pill" id="conn-pill">LIVE</span>
+    <span class="clock" id="clock">--:--:--</span>
+  </div>
+</header>
+
+<div class="badges-bar" id="badges-bar"></div>
+<div class="anniv-banner" id="anniv-banner"></div>
+<div class="date-line" id="date-line"></div>
+
+<main class="main-grid">
+  <!-- Kolom 1: Meldingen, TV Pauze & Afval -->
+  <div class="col-stack">
+    <section class="card clickable tile" id="alarm-card" style="display:none; text-align:left;">
+      <div class="card-title"><span>⚠️ Melding (klik om te wissen)</span></div>
+      <div class="tile-val" id="alarm-zone-txt">—</div>
+      <div class="tile-sub" id="alarm-state-txt">—</div>
+    </section>
+
+    <section class="card" id="tv-pauze-card" style="display:none;">
+      <div class="card-title"><span>📺 TV Pauze</span></div>
+      <div class="tv-timer-big" id="tv-timer-val">00:00</div>
+      <div class="tile clickable" id="tv-pauze-btn">
+        <div class="tile-val" id="tv-pauze-lbl">STOP PAUZE</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span>🗑️ Afvalophaling</span></div>
+      <div class="row-2" style="margin-bottom:10px;">
+        <div class="tile"><div class="tile-label">VANDAAG</div><div id="cont-today">—</div></div>
+        <div class="tile"><div class="tile-label">MORGEN</div><div id="cont-tomorrow">—</div></div>
+      </div>
+      <div class="row-2" id="waste-grid"></div>
+    </section>
+  </div>
+
+  <!-- Kolom 2: Roomba, Voordeur & Temperatuur -->
+  <div class="col-stack">
+    <section class="card">
+      <div class="card-title"><span>🤖 Stofzuigers &amp; Dweilrobot</span></div>
+
+      <div style="font-size:0.75rem; color:var(--muted); margin-bottom:6px; display:flex; justify-content:space-between;">
+        <span><strong>Dusty</strong> (Roomba)</span><span id="roomba-status">—</span>
+      </div>
+      <div class="row-4" style="margin-bottom:12px;">
+        <div class="tile tile-sm" id="roomba-accu-tile"><div class="tile-label">Accu</div><div class="tile-val" id="roomba-accu">—%</div></div>
+        <div class="tile tile-sm" id="roomba-bin-tile"><div class="tile-label">Bakje</div><div class="tile-val" id="roomba-bin">—</div></div>
+        <div class="tile tile-sm" id="roomba-full-tile"><div class="tile-label">Vol</div><div class="tile-val" id="roomba-full">—</div></div>
+        <div class="tile tile-sm"><div class="tile-label">Status</div><div class="tile-val" id="roomba-st-short">—</div></div>
+      </div>
+
+      <div style="font-size:0.75rem; color:var(--muted); margin-bottom:6px; display:flex; justify-content:space-between;">
+        <span><strong>Mobby</strong> (Dreame)</span><span id="mobby-status">—</span>
+      </div>
+      <div class="row-4">
+        <div class="tile tile-sm" id="mobby-batt-tile"><div class="tile-label">🔋 Batterij</div><div class="tile-val" id="mobby-batt">—%</div></div>
+        <div class="tile tile-sm"><div class="tile-label">⚡ Laden</div><div class="tile-val" id="mobby-charge">—</div></div>
+        <div class="tile tile-sm"><div class="tile-label">💧 Schoon</div><div class="tile-val" id="mobby-clean-w">—</div></div>
+        <div class="tile tile-sm"><div class="tile-label">🪣 Vuil</div><div class="tile-val" id="mobby-dirty-w">—</div></div>
+        <div class="tile tile-sm"><div class="tile-label">🗑️ Stofzak</div><div class="tile-val" id="mobby-bag">—</div></div>
+        <div class="tile tile-sm"><div class="tile-label">🧽 Dweil</div><div class="tile-val" id="mobby-mop">—</div></div>
+        <div class="tile tile-sm clickable" onclick="openCamModal('camera.mobby_map','🗺️ Mobby Kaart',false)"><div class="tile-label">🗺️ Kaart</div><div class="tile-val">Bekijk</div></div>
+      </div>
+      <div class="vac-actions">
+        <button class="vac-btn" onclick="callService('vacuum','start',{entity_id:'vacuum.mobby'})">▶ Start</button>
+        <button class="vac-btn" onclick="callService('vacuum','pause',{entity_id:'vacuum.mobby'})">⏸ Pauze</button>
+        <button class="vac-btn" onclick="callService('vacuum','return_to_base',{entity_id:'vacuum.mobby'})">🏠 Dok</button>
+        <button class="vac-btn" onclick="callService('button','press',{entity_id:'button.mobby_self_clean'})">🧼 Reinig</button>
+      </div>
+
+      <div class="vac-alert-box" id="vac-alert-box" title="Klik om melding te sluiten"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span>🚪 Voordeur</span><span id="door-batt-badge">—</span></div>
+      <div class="row-3">
+        <div class="tile" id="door-open-tile"><div class="tile-label">Deur</div><div class="tile-val" id="door-open">—</div></div>
+        <div class="tile clickable" id="door-lock-tile" title="Klik om te vergrendelen/ontgrendelen">
+          <div class="tile-label">Slot (klik)</div><div class="tile-val" id="door-lock">—</div>
+        </div>
+        <div class="tile" id="door-batt-tile"><div class="tile-label">Batterij</div><div class="tile-val" id="door-batt">—%</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span>🌡️ Temperatuur</span><span id="temp-out">Buiten: —°C</span></div>
+      <div class="row-3" id="temp-grid"></div>
+    </section>
+  </div>
+
+  <!-- Kolom 3: Elektriciteit & Energie Vandaag -->
+  <div class="col-stack">
+    <section class="card">
+      <div class="card-title"><span>⚡ Elektriciteit</span></div>
+      <div class="row-2" style="margin-bottom:10px;">
+        <div class="tile"><div class="tile-label">Actueel Verbruik</div><div class="tile-val" id="el-house">— W</div></div>
+        <div class="tile"><div class="tile-label">☀️ Zonnepanelen</div><div class="tile-val" id="el-pv">— W</div></div>
+      </div>
+      <div class="row-2" style="margin-bottom:10px;">
+        <div class="tile" id="el-net-tile"><div class="tile-label">Net Verbruik</div><div class="tile-val" id="el-net">— W</div></div>
+        <div class="tile"><div class="tile-label">Maandpiek</div><div class="tile-val" id="el-peak">— kW</div></div>
+      </div>
+      <div class="row-2">
+        <div class="tile c-ok"><div class="tile-label">Thuis Batterij</div><div class="tile-val" id="el-batt-soc">—%</div></div>
+        <div class="tile"><div class="tile-label">Batterij Status</div><div class="tile-val" id="el-batt-stat">—</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span>📊 Energie Vandaag</span></div>
+      <div class="row-3">
+        <div class="tile"><div class="tile-label">Elektriciteit</div><div class="tile-val" id="en-elec">—</div></div>
+        <div class="tile"><div class="tile-label">Gas</div><div class="tile-val" id="en-gas">—</div></div>
+        <div class="tile"><div class="tile-label">Injectie</div><div class="tile-val" id="en-inj">—</div></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="token-modal" id="cam-modal">
+  <div class="token-box" style="max-width:680px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h2 id="cam-title" style="margin:0;">📹 Camera</h2>
+      <button onclick="closeCamModal()" style="width:auto;padding:4px 10px;background:var(--surface-2);color:var(--text);border:1px solid var(--border);">✕ Sluiten</button>
+    </div>
+    <div id="cam-pin-wrap" style="display:none;">
+      <p id="cam-pin-msg">Voer je pincode in om deze camera te bekijken:</p>
+      <input type="password" id="cam-pin-input" inputmode="numeric" placeholder="Pincode..." autocomplete="off">
+      <div id="cam-pin-err" style="color:var(--alert);font-size:0.8rem;margin-bottom:8px;display:none;"></div>
+      <button id="cam-pin-btn">Ontgrendelen</button>
+    </div>
+    <div id="cam-img-wrap" style="display:none;text-align:center;">
+      <img id="cam-img" alt="Camera" style="width:100%;max-height:70vh;object-fit:contain;border-radius:10px;border:1px solid var(--border);background:#000;">
+      <div id="cam-status" style="font-size:0.75rem;color:var(--muted);margin-top:6px;">Laden...</div>
+    </div>
+  </div>
+</div>
+
+<div class="token-modal" id="token-modal">
+  <div class="token-box">
+    <h2>Home Assistant Toegangstoken</h2>
+    <p>Plak eenmalig een <strong>Langlevend toegangstoken</strong> (Profiel → Beveiliging in Home Assistant).</p>
+    <input type="password" id="token-input" placeholder="Plak hier je Long-Lived Access Token..." autocomplete="off">
+    <div id="token-error" style="color: var(--alert); font-size: 0.8rem; margin-bottom: 10px; display: none;"></div>
+    <button id="token-save-btn">Opslaan &amp; Verbinden</button>
+  </div>
+</div>
+
+<script src="js/common.js"></script>
+<script src="js/dash-huishouden.js"></script>
+</body>
+</html>
