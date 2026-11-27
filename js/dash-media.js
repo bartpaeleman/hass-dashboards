@@ -266,24 +266,36 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       }).join('')}
     </div>` : '';
 
+    const isPlaying = st === 'playing';
+    const isPaused = st === 'paused';
+    const rewindCmd = remoteId
+      ? `callService('remote','send_command',{entity_id:'${remoteId}',command:'rewind'})`
+      : `callService('media_player','media_previous_track',{entity_id:'${dev.id}'})`;
+    const ffCmd = remoteId
+      ? `callService('remote','send_command',{entity_id:'${remoteId}',command:'fast_forward'})`
+      : `callService('media_player','media_next_track',{entity_id:'${dev.id}'})`;
+
     const powerHtml = `<div>
       <div class="ctrl-section-lbl">Voeding &amp; Afspelen</div>
-      <div class="ctrl-row">
-        <button class="m-btn" onclick="callService('media_player','media_previous_track',{entity_id:'${dev.id}'})" title="Vorige">⏮</button>
-        <button class="m-btn" onclick="callService('media_player','media_play_pause',{entity_id:'${dev.id}'})" title="Afspelen/Pauze">⏯</button>
-        <button class="m-btn" onclick="callService('media_player','media_stop',{entity_id:'${dev.id}'})" title="Stop">⏹</button>
-        <button class="m-btn" onclick="callService('media_player','media_next_track',{entity_id:'${dev.id}'})" title="Volgende">⏭</button>
-        ${dev.allowPower ? `<button class="m-btn" onclick="callService('media_player','toggle',{entity_id:'${dev.id}'})" title="Aan/Uit">⏻</button>` : ''}
+      <div class="remote-row">
+        <button class="remote-btn" onclick="callService('media_player','media_previous_track',{entity_id:'${dev.id}'})" title="Naar begin / Vorige">⏮</button>
+        <button class="remote-btn" onclick="${rewindCmd}" title="Terugspoelen">⏪</button>
+        <button class="remote-btn ${isPlaying ? 'is-playing' : ''}" onclick="callService('media_player','media_play',{entity_id:'${dev.id}'})" title="Afspelen">▶</button>
+        <button class="remote-btn ${isPaused ? 'is-paused' : ''}" onclick="callService('media_player','media_pause',{entity_id:'${dev.id}'})" title="Pauze" aria-pressed="${isPaused}">⏸</button>
+        <button class="remote-btn" onclick="callService('media_player','media_stop',{entity_id:'${dev.id}'})" title="Stop">⏹</button>
+        <button class="remote-btn" onclick="${ffCmd}" title="Verder spoelen">⏩</button>
+        <button class="remote-btn" onclick="callService('media_player','media_next_track',{entity_id:'${dev.id}'})" title="Naar einde / Volgende">⏭</button>
+        ${dev.allowPower ? `<button class="remote-btn" onclick="callService('media_player','toggle',{entity_id:'${dev.id}'})" title="Aan/Uit">⏻</button>` : ''}
       </div>
     </div>`;
 
     const volHtml = `<div>
       <div class="ctrl-section-lbl">Volume</div>
       <div class="vol-row">
-        <button class="m-btn" style="flex:0 0 40px;" onclick="callService('media_player','volume_mute',{entity_id:'${dev.id}',is_volume_muted:${!isMuted}})" title="Dempen">${isMuted ? '🔇' : '🔈'}</button>
-        <button class="m-btn" style="flex:0 0 40px;" onclick="callService('media_player','volume_down',{entity_id:'${dev.id}'})" title="Zachter">🔉</button>
+        <button class="remote-btn vol-btn" onclick="callService('media_player','volume_mute',{entity_id:'${dev.id}',is_volume_muted:${!isMuted}})" title="Dempen">${isMuted ? '🔇' : '🔈'}</button>
+        <button class="remote-btn vol-btn" onclick="callService('media_player','volume_down',{entity_id:'${dev.id}'})" title="Zachter">🔉</button>
         ${volPct !== null ? `<input class="vol-slider" type="range" min="0" max="100" value="${volPct}" onchange="callService('media_player','volume_set',{entity_id:'${dev.id}',volume_level:this.value/100})"><span class="vol-pct">${volPct}%</span>` : ''}
-        <button class="m-btn" style="flex:0 0 40px;" onclick="callService('media_player','volume_up',{entity_id:'${dev.id}'})" title="Harder">🔊</button>
+        <button class="remote-btn vol-btn" onclick="callService('media_player','volume_up',{entity_id:'${dev.id}'})" title="Harder">🔊</button>
       </div>
     </div>`;
 
@@ -307,13 +319,14 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     </div>` : '';
 
     const sourcesHtml = sources.length > 0 ? `<div>
-      <div class="ctrl-section-lbl">Bronnen &amp; Apps</div>
-      <div class="source-grid">
+      <div class="ctrl-section-lbl">Bronnen &amp; Kanalen</div>
+      <select class="source-select" onchange="if(this.value) callService('media_player','select_source',{entity_id:'${dev.id}',source:this.value})">
+        ${!attrs.source ? '<option value="">— Kies bron of kanaal —</option>' : ''}
         ${sources.map(src => {
-          const safeSrc = src.replace(/'/g, "\\'");
-          return `<button class="source-btn ${attrs.source === src ? 'active' : ''}" onclick="callService('media_player','select_source',{entity_id:'${dev.id}',source:'${safeSrc}'})">${src}</button>`;
+          const safeAttr = src.replace(/"/g, '&quot;');
+          return `<option value="${safeAttr}" ${attrs.source === src ? 'selected' : ''}>${src}</option>`;
         }).join('')}
-      </div>
+      </select>
     </div>` : '';
 
     document.getElementById('device-box').innerHTML = `
