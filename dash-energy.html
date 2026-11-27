@@ -110,6 +110,31 @@
         </div>
       </div>
     </div>
+    <div class="card totalen-card">
+      <div class="card-title"><span>Vandaag (Totalen)</span></div>
+      <div class="kpi-row">
+        <div class="kpi-box">
+          <div class="kpi-label"><span>⚡ Netverbruik</span><span class="c-grid-in" id="cost-elec">€ —</span></div>
+          <div class="kpi-value c-grid-in" id="val-elec-today">— kWh</div>
+          <div class="kpi-sub">Afgenomen van net</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label"><span>☀️ Injectie</span><span class="c-grid-out" id="cost-inj">€ —</span></div>
+          <div class="kpi-value c-grid-out" id="val-inj-today">— kWh</div>
+          <div class="kpi-sub">Teruggeleverd aan net</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label"><span>🔥 Gasverbruik</span><span class="c-gas" id="cost-gas">€ —</span></div>
+          <div class="kpi-value c-gas" id="val-gas-today">— m³</div>
+          <div class="kpi-sub">Verwarming &amp; warm water</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label"><span>🌱 CO₂-intensiteit</span></div>
+          <div class="kpi-value" id="val-co2">—</div>
+          <div class="kpi-sub">gCO₂eq/kWh op het net</div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- Onderste rij: Snelle metrics -->
@@ -142,32 +167,6 @@
     </div>
   </section>
 
-  <!-- Vandaag (Totalen) over volledige breedte boven grafieken -->
-  <section class="card totalen-card">
-    <div class="card-title"><span>Vandaag (Totalen)</span></div>
-    <div class="kpi-row">
-      <div class="kpi-box">
-        <div class="kpi-label"><span>⚡ Netverbruik</span><span class="c-grid-in" id="cost-elec">€ —</span></div>
-        <div class="kpi-value c-grid-in" id="val-elec-today">— kWh</div>
-        <div class="kpi-sub">Afgenomen van net</div>
-      </div>
-      <div class="kpi-box">
-        <div class="kpi-label"><span>☀️ Injectie</span><span class="c-grid-out" id="cost-inj">€ —</span></div>
-        <div class="kpi-value c-grid-out" id="val-inj-today">— kWh</div>
-        <div class="kpi-sub">Teruggeleverd aan net</div>
-      </div>
-      <div class="kpi-box">
-        <div class="kpi-label"><span>🔥 Gasverbruik</span><span class="c-gas" id="cost-gas">€ —</span></div>
-        <div class="kpi-value c-gas" id="val-gas-today">— m³</div>
-        <div class="kpi-sub">Verwarming &amp; warm water</div>
-      </div>
-      <div class="kpi-box">
-        <div class="kpi-label"><span>🌱 CO₂-intensiteit</span></div>
-        <div class="kpi-value" id="val-co2">—</div>
-        <div class="kpi-sub">gCO₂eq/kWh op het net</div>
-      </div>
-    </div>
-  </section>
 
   <!-- Grafieken onderaan (Home Assistant Energy Dashboard stijl) -->
   <section class="charts-grid">

@@ -331,8 +331,8 @@
     break-inside: avoid;
     margin-bottom: 16px;
   }
-  .totalen-card, .metrics-card { column-span: all; }
-  .totalen-card .kpi-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .metrics-card { grid-column: 1 / -1; }
+  .totalen-card .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @media (max-width: 900px) { .totalen-card .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 480px) { .totalen-card .kpi-row { grid-template-columns: 1fr; } }
 
