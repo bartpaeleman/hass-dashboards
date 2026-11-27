@@ -347,9 +347,9 @@
           labels: hLabels,
           datasets: [
             { label: 'Zonne-energie', data: hSolar, backgroundColor: '#f59e0b', borderRadius: 3 },
-            { label: 'Batterij ontladen', data: battDischarge, backgroundColor: '#10b981', borderRadius: 3 },
+            { label: 'Batterij opladen', data: battDischarge, backgroundColor: '#10b981', borderRadius: 3 },
             { label: 'Netverbruik', data: hGridIn, backgroundColor: '#3b82f6', borderRadius: 3 },
-            { label: 'Batterij opladen', data: battCharge, backgroundColor: '#ec4899', borderRadius: 3 },
+            { label: 'Batterij ontladen', data: battCharge, backgroundColor: '#ec4899', borderRadius: 3 },
             { label: 'Net injectie', data: hGridOut, backgroundColor: '#8b5cf6', borderRadius: 3 }
           ]
         },
