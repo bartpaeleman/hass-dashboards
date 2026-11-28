@@ -133,3 +133,12 @@ header {
 .cur-loc-country { font-size: 0.82rem; color: var(--muted); }
 .cur-loc-forecast { font-size: 1.35rem; font-weight: 400; color: var(--info); margin-top: 4px; }
 .cur-weather-col { display: flex; align-items: center; gap: 12px; }
+
+@media (max-width: 600px) {
+  .current-hero { flex-direction: column; align-items: flex-start; gap: 10px; padding: 10px 12px; }
+  .cur-loc-city { font-size: 1rem; }
+  .cur-loc-forecast { font-size: 1.1rem; }
+  .cur-weather-col { width: 100%; }
+  .cur-icon { width: 52px; height: 52px; }
+  .cur-temp { font-size: 1.15rem; }
+}
