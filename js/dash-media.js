@@ -116,10 +116,16 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       ? `<span class="media-state" style="cursor:pointer" onclick="togglePlayerExpand('${id}')" title="Klik om bediening te tonen">${st}</span>`
       : `<span class="media-state" style="cursor:pointer" onclick="callService('media_player','turn_off',{entity_id:'${id}'})" title="Klik om casten te stoppen">${st}</span>`;
 
+    const timerRow = id === 'media_player.hub_max' ? `<div class="ctrl-row">
+      <button class="m-btn" onclick="callService('media_player','play_media',{entity_id:'media_player.hub_max',media_content_id:'${HA_URL}/local/dashboards/dash-timer.html',media_content_type:'url'})">⏱ Start Timer</button>
+      ${active ? `<button class="m-btn" style="border-color:rgba(239,68,68,0.45);color:var(--alert);" onclick="callService('media_player','turn_off',{entity_id:'media_player.hub_max'})">⏹ Stop Cast</button>` : ''}
+    </div>` : '';
+
     return `<div class="media-box ${active ? 'active' : ''} ${stateCls}">
       <div class="media-head"><span class="media-name">${label}</span>${stateBadge}</div>
       <div class="media-now">${nowTxt}</div>
       ${ctrls}
+      ${timerRow}
     </div>`;
   }
 
