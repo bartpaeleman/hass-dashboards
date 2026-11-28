@@ -88,6 +88,20 @@
         </g>
       </svg>
     </div>
+    <div class="kpi-row" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));">
+      <div class="kpi-box">
+        <div class="kpi-label"><span>⏱️ Piekuur Vandaag</span></div>
+        <div class="kpi-value" id="bot-peak-time">—</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label"><span>🏠 Bruto Verbruik</span></div>
+        <div class="kpi-value c-home" id="bot-bruto">— W</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label"><span>⚡ Net Afhankelijkheid</span></div>
+        <div class="kpi-value c-grid-in" id="bot-net-dep">— W</div>
+      </div>
+    </div>
   </section>
 
   <!-- Rechter kolom: Batterij/Voorspelling -->
@@ -136,37 +150,6 @@
       </div>
     </div>
   </section>
-
-  <!-- Onderste rij: Snelle metrics -->
-  <section class="card metrics-card">
-    <div class="metrics-strip">
-      <div class="metric-cell">
-        <div class="kpi-label"><span>Actueel Netverbruik</span></div>
-        <div class="kpi-value c-grid-in" id="bot-grid-in">— W</div>
-      </div>
-      <div class="metric-cell">
-        <div class="kpi-label"><span>Actuele Injectie</span></div>
-        <div class="kpi-value c-grid-out" id="bot-grid-out">— W</div>
-      </div>
-      <div class="metric-cell">
-        <div class="kpi-label"><span>Zonne-energie Nu</span></div>
-        <div class="kpi-value c-solar" id="bot-solar-now">— W</div>
-      </div>
-      <div class="metric-cell">
-        <div class="kpi-label"><span>Piekuur Vandaag</span></div>
-        <div class="kpi-value" id="bot-peak-time">—</div>
-      </div>
-      <div class="metric-cell">
-        <div class="kpi-label"><span>Bruto Verbruik</span></div>
-        <div class="kpi-value" id="bot-bruto">— W</div>
-      </div>
-      <div class="metric-cell">
-        <div class="kpi-label"><span>Net Afhankelijkheid</span></div>
-        <div class="kpi-value" id="bot-net-dep">— W</div>
-      </div>
-    </div>
-  </section>
-
 
   <!-- Grafieken onderaan (Home Assistant Energy Dashboard stijl) -->
   <section class="charts-grid">
