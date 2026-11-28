@@ -392,7 +392,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       document.getElementById('media-grid').innerHTML = `
         <section class="card">
           <div class="card-title clickable" onclick="openRoomOverlay('tv_kijken')"><span>🍿 TV Kijken</span><span class="title-hint">🎛️ Bedien</span></div>
-          <button class="pauze-btn ${pauzeOn ? 'on' : ''}" onclick="callService('input_boolean','toggle',{entity_id:'input_boolean.tv_pauze'})">
+          <button class="pauze-btn ${pauzeOn ? 'on' : ''}" onclick="if(confirm('${pauzeOn ? 'TV Pauze uitschakelen?' : 'TV Pauze inschakelen?'}')) callService('input_boolean','toggle',{entity_id:'input_boolean.tv_pauze'})">
             <span>⏸ TV Pauze</span><span>${pauzeOn ? 'AAN' : 'UIT'}</span>
           </button>
           ${renderPlayer(map, 'media_player.tv_woonkamer_philips', 'Philips TV', true)}

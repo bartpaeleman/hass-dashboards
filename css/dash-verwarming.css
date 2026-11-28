@@ -74,6 +74,12 @@
   .cur-temp { font-family: 'JetBrains Mono', monospace; font-size: 1.5rem; font-weight: 700; }
   .tgt-ctrl { display: flex; align-items: center; gap: 8px; }
   .tgt-val { font-family: 'JetBrains Mono', monospace; font-size: 1.05rem; font-weight: 700; min-width: 48px; text-align: center; }
+  .tgt-select {
+    font-family: 'JetBrains Mono', monospace; font-size: 1.05rem; font-weight: 700;
+    min-width: 64px; text-align: center; text-align-last: center;
+    background: transparent; color: var(--text); border: none; outline: none;
+    cursor: pointer; appearance: none; -webkit-appearance: none; padding: 2px 4px;
+  }
   .step-btn {
     width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
     background: var(--surface); color: var(--text); font-size: 1rem; font-weight: 700; cursor: pointer;

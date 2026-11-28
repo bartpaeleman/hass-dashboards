@@ -129,6 +129,14 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
         if (hasOvl && !isOff) badges += `<span class="badge">HANDMATIG</span>`;
         badges += batBadge;
 
+        const tempOpts = [];
+        if (isOff || isNaN(tgtT)) tempOpts.push(`<option value="" selected>Uit</option>`);
+        for (let t = 50; t <= 300; t += 1) {
+          const val = (t / 10).toFixed(1);
+          const sel = !isOff && !isNaN(tgtT) && tgtT.toFixed(1) === val ? 'selected' : '';
+          tempOpts.push(`<option value="${val}" ${sel}>${val}°C</option>`);
+        }
+
         return `<div class="card ${isHeat ? 'heating' : ''}">
           <div class="card-head">
             <span class="room-name">${r.name}</span>
@@ -138,7 +146,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
             <span class="cur-temp">${isNaN(curT) ? '—' : curT.toFixed(1)}°C</span>
             <div class="tgt-ctrl">
               <button class="step-btn" onclick="callService('climate','set_temperature',{entity_id:'${r.climate}',temperature:${nextDown}})">−</button>
-              <span class="tgt-val">${tgtStr}</span>
+              <select class="tgt-select" onchange="if(this.value) callService('climate','set_temperature',{entity_id:'${r.climate}',temperature:parseFloat(this.value)})" title="Kies doeltemperatuur per 0.1°C">${tempOpts.join('')}</select>
               <button class="step-btn" onclick="callService('climate','set_temperature',{entity_id:'${r.climate}',temperature:${nextUp}})">+</button>
             </div>
           </div>
