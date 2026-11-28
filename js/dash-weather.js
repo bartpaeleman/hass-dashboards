@@ -207,10 +207,19 @@ async function refresh() {
         });
     }
 
-    // Gebruik lokale buitentemperatuur indien beschikbaar
-    const extTemp = map['sensor.living_outside_temperature']?.state ?? map['sensor.thuis_outdoor_temperature']?.state;
-    if (extTemp && !isNaN(parseFloat(extTemp))) {
-      document.getElementById('cur-temp').textContent = `${parseFloat(extTemp).toFixed(1)}°C`;
+    // Gebruik gemiddelde van lokale buitentemperatuursensoren indien beschikbaar
+    const extVals = [
+      parseFloat(map['sensor.living_outside_temperature']?.state),
+      parseFloat(map['sensor.buitenlicht_sensor_temperature']?.state)
+    ].filter(v => !isNaN(v));
+    if (extVals.length > 0) {
+      const avgTemp = extVals.reduce((a, b) => a + b, 0) / extVals.length;
+      document.getElementById('cur-temp').textContent = `${avgTemp.toFixed(1)}°C`;
+    } else {
+      const fallbackTemp = parseFloat(map['sensor.thuis_outdoor_temperature']?.state);
+      if (!isNaN(fallbackTemp)) {
+        document.getElementById('cur-temp').textContent = `${fallbackTemp.toFixed(1)}°C`;
+      }
     }
 
     // Zon op / onder
