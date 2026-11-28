@@ -92,7 +92,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
 
     const ctrls = active ? `<div class="ctrl-row">
       <button class="m-btn" onclick="callService('media_player','media_previous_track',{entity_id:'${id}'})" title="Vorige">⏮</button>
-      <button class="m-btn" onclick="callService('media_player','media_play_pause',{entity_id:'${id}'})" title="Afspelen/Pauze">⏯</button>
+      <button class="m-btn" onclick="callService('media_player','media_play_pause',{entity_id:'${id}'})" title="Afspelen/Pauze">▶</button>
       <button class="m-btn" onclick="callService('media_player','media_next_track',{entity_id:'${id}'})" title="Volgende">⏭</button>
       ${allowPower ? `<button class="m-btn" onclick="callService('media_player','toggle',{entity_id:'${id}'})" title="Aan/Uit">⏻</button>` : ''}
     </div>
@@ -102,10 +102,14 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       <button class="m-btn" onclick="callService('media_player','volume_up',{entity_id:'${id}'})" title="Harder">+</button>
     </div>
     ${volPct !== null ? `<div class="vol-slider-row"><input class="vol-slider" type="range" min="0" max="100" value="${volPct}" onchange="callService('media_player','volume_set',{entity_id:'${id}',volume_level:this.value/100})"><span class="vol-pct">${volPct}%</span></div>` : ''}`
-    : (allowPower ? `<div class="ctrl-row"><button class="m-btn" onclick="callService('media_player','toggle',{entity_id:'${id}'})">⏻ Aan / Uit</button></div>` : '');
+    : `<div class="ctrl-row"><button class="m-btn" onclick="callService('media_player','${allowPower ? 'toggle' : 'turn_on'}',{entity_id:'${id}'})">⏻ ${allowPower ? 'Aan / Uit' : 'Aanzetten'}</button></div>`;
+
+    const stateBadge = !active
+      ? `<span class="media-state" style="cursor:pointer" onclick="callService('media_player','turn_on',{entity_id:'${id}'})" title="Klik om aan te zetten">${st}</span>`
+      : `<span class="media-state">${st}</span>`;
 
     return `<div class="media-box ${active ? 'active' : ''} ${stateCls}">
-      <div class="media-head"><span class="media-name">${label}</span><span class="media-state">${st}</span></div>
+      <div class="media-head"><span class="media-name">${label}</span>${stateBadge}</div>
       <div class="media-now">${nowTxt}</div>
       ${ctrls}
     </div>`;
