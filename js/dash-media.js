@@ -349,7 +349,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
 
     const sourcesHtml = sources.length > 0 ? `<div>
       <div class="ctrl-section-lbl">Bronnen &amp; Kanalen</div>
-      <select class="source-select" onchange="if(this.value) callService('media_player','select_source',{entity_id:'${dev.id}',source:this.value})">
+      <select class="source-select" onchange="if(this.value) callService('media_player','select_source',{entity_id:'${dev.id}',source:this.value}); this.blur();">
         ${!attrs.source ? '<option value="">— Kies bron of kanaal —</option>' : ''}
         ${sources.map(src => {
           const safeAttr = src.replace(/"/g, '&quot;');
@@ -376,6 +376,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
   }
 
   async function refresh() {
+    if (document.activeElement && document.activeElement.tagName === 'SELECT') return;
     const pill = document.getElementById('conn-pill'), dot = document.getElementById('conn-dot');
     try {
       const list = await fetchAllStates();

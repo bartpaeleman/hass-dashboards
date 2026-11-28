@@ -87,6 +87,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
   ];
 
   async function refresh() {
+    if (document.activeElement && document.activeElement.tagName === 'SELECT') return;
     const pill = document.getElementById('conn-pill'), dot = document.getElementById('conn-dot');
     try {
       const list = await fetchAllStates();
@@ -108,8 +109,8 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
         const curT = parseFloat(get(r.temp));
         const tgtT = parseFloat(attrs.temperature);
         const tgtStr = isOff || isNaN(tgtT) ? 'Uit' : `${tgtT.toFixed(1)}°C`;
-        const nextDown = isNaN(tgtT) ? 19.5 : Math.max(5, tgtT - 0.5);
-        const nextUp = isNaN(tgtT) ? 20.5 : Math.min(30, tgtT + 0.5);
+        const nextDown = isNaN(tgtT) ? 19.5 : Math.max(5, Math.floor((tgtT - 0.001) * 2) / 2);
+        const nextUp = isNaN(tgtT) ? 20.5 : Math.min(30, Math.ceil((tgtT + 0.001) * 2) / 2);
 
         const winOpen = get(r.win) === 'on';
         const ovl = get(r.ovl);
@@ -146,7 +147,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
             <span class="cur-temp">${isNaN(curT) ? '—' : curT.toFixed(1)}°C</span>
             <div class="tgt-ctrl">
               <button class="step-btn" onclick="callService('climate','set_temperature',{entity_id:'${r.climate}',temperature:${nextDown}})">−</button>
-              <select class="tgt-select" onchange="if(this.value) callService('climate','set_temperature',{entity_id:'${r.climate}',temperature:parseFloat(this.value)})" title="Kies doeltemperatuur per 0.1°C">${tempOpts.join('')}</select>
+              <select class="tgt-select" onchange="if(this.value) callService('climate','set_temperature',{entity_id:'${r.climate}',temperature:parseFloat(this.value)}); this.blur();" title="Kies doeltemperatuur per 0.1°C">${tempOpts.join('')}</select>
               <button class="step-btn" onclick="callService('climate','set_temperature',{entity_id:'${r.climate}',temperature:${nextUp}})">+</button>
             </div>
           </div>
