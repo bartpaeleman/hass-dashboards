@@ -112,8 +112,6 @@ async function loadOpenMeteo(lat, lon) {
       const w = WEATHER_ICONS[c.weather_code] || { text: 'Onbekend', icon: 'not-available' };
       document.getElementById('cur-icon').src = iconUrl(w.icon);
       document.getElementById('cur-temp').textContent = `${c.temperature_2m.toFixed(1)}°C`;
-      const fcEl = document.getElementById('cur-loc-forecast');
-      if (fcEl) fcEl.textContent = `Verwacht: ${c.temperature_2m.toFixed(1)}°C`;
       document.getElementById('cur-desc').textContent = w.text;
       document.getElementById('cur-feels').textContent = `Gevoelstemp: ${c.apparent_temperature.toFixed(1)}°C`;
       document.getElementById('cur-hum').textContent = `${c.relative_humidity_2m}%`;
@@ -207,19 +205,25 @@ async function refresh() {
         });
     }
 
-    // Gebruik gemiddelde van lokale buitentemperatuursensoren indien beschikbaar
+    // Toon gemiddelde van lokale buitentemperatuursensoren in linker kolom
     const extVals = [
       parseFloat(map['sensor.living_outside_temperature']?.state),
       parseFloat(map['sensor.buitenlicht_sensor_temperature']?.state)
     ].filter(v => !isNaN(v));
-    if (extVals.length > 0) {
-      const avgTemp = extVals.reduce((a, b) => a + b, 0) / extVals.length;
-      document.getElementById('cur-temp').textContent = `${avgTemp.toFixed(1)}°C`;
-    } else {
-      const fallbackTemp = parseFloat(map['sensor.thuis_outdoor_temperature']?.state);
-      if (!isNaN(fallbackTemp)) {
-        document.getElementById('cur-temp').textContent = `${fallbackTemp.toFixed(1)}°C`;
+    const fcEl = document.getElementById('cur-loc-forecast');
+    if (fcEl) {
+      if (extVals.length > 0) {
+        const avgTemp = extVals.reduce((a, b) => a + b, 0) / extVals.length;
+        fcEl.textContent = `Gemeten: ${avgTemp.toFixed(1)}°C`;
+      } else {
+        fcEl.textContent = 'Gemeten: —°C';
       }
+    }
+
+    // Herstel originele lokale buitentemperatuur in rechtse kolom indien beschikbaar
+    const extTemp = map['sensor.thuis_outdoor_temperature']?.state;
+    if (extTemp && !isNaN(parseFloat(extTemp))) {
+      document.getElementById('cur-temp').textContent = `${parseFloat(extTemp).toFixed(1)}°C`;
     }
 
     // Zon op / onder
