@@ -174,8 +174,29 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
         document.getElementById('bak-last').textContent = '—';
       }
 
-      document.getElementById('plex-streams').textContent = get('sensor.homenas') ?? '—';
-      document.getElementById('ver-web').textContent = get('sensor.laatste_versie_website') ?? '—';
+      const plexRaw = get('sensor.homenas');
+      const plexCount = parseInt(plexRaw, 10);
+      const streamsTxt = !isNaN(plexCount) && plexCount > 0 ? `${plexCount} streams` : (plexRaw ?? '—');
+      const plexUpd = get('update.plex_media_server_update') ?? get('update.plex_update') ?? get('binary_sensor.plex_update');
+      const plexUpdTxt = plexUpd === 'on' ? ' • Update!' : (plexUpd === 'off' ? ' • Up-to-date' : '');
+      document.getElementById('plex-streams').textContent = `${streamsTxt}${plexUpdTxt}`;
+
+      const vWeb = get('sensor.laatste_versie_website');
+      const verWebEl = document.getElementById('ver-web');
+      const verWebBox = document.getElementById('ver-web-box');
+      if (vLoc && vWeb && vLoc === vWeb) {
+        verWebEl.textContent = `✔ ${vWeb}`;
+        verWebEl.className = 'kpi-val ok';
+        if (verWebBox) { verWebBox.style.background = 'rgba(16, 185, 129, 0.14)'; verWebBox.style.borderColor = 'rgba(16, 185, 129, 0.45)'; }
+      } else if (vWeb) {
+        verWebEl.textContent = `✖ ${vWeb}`;
+        verWebEl.className = 'kpi-val alert';
+        if (verWebBox) { verWebBox.style.background = 'rgba(239, 68, 68, 0.14)'; verWebBox.style.borderColor = 'rgba(239, 68, 68, 0.45)'; }
+      } else {
+        verWebEl.textContent = '—';
+        verWebEl.className = 'kpi-val';
+        if (verWebBox) { verWebBox.style.background = ''; verWebBox.style.borderColor = ''; }
+      }
 
       // Alle apparaat-batterijen verzamelen (exclusief thuisbatterij/housekeeper/solar/ipad)
       const excludeWords = ['adj0b1302u', 'ha_housekeeper', 'housekeeper', 'solar', 'ipad', 'iphone', '63p15', 'thuisbatterij', 'batterij_vermogen', 'batterij_stroom', 'batterij_spanning', 'batterij_soc', 'mobby'];
