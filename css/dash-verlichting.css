@@ -162,3 +162,25 @@
     background: rgba(59, 130, 246, 0.18);
     color: #1e40af;
   }
+  .temp-presets { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .temp-presets button {
+    flex: 1 1 auto; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+  }
+  .card.card-auto .l-btn.on {
+    border-color: rgba(168, 85, 247, 0.75);
+    background: rgba(168, 85, 247, 0.22);
+    color: var(--text);
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) .card.card-auto .l-btn.on {
+      border-color: #6b21a8;
+      background: rgba(168, 85, 247, 0.18);
+      color: #4c1d95;
+    }
+  }
+  :root[data-theme="light"] .card.card-auto .l-btn.on {
+    border-color: #6b21a8;
+    background: rgba(168, 85, 247, 0.18);
+    color: #4c1d95;
+  }

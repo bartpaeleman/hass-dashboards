@@ -37,6 +37,16 @@
       <label><span>Helderheid</span><span id="lm-bri-val">—%</span></label>
       <input type="range" id="lm-bri" min="1" max="100" value="100">
     </div>
+    <div class="light-ctrl-row" id="lm-temp-row" style="display:none;">
+      <label><span>Kleurtemperatuur</span><span id="lm-temp-val">— K</span></label>
+      <input type="range" id="lm-temp" min="2000" max="6500" step="50" value="3000">
+      <div class="temp-presets">
+        <button type="button" onclick="setLightTemp(2200)">🔥 2200K</button>
+        <button type="button" onclick="setLightTemp(2700)">🛋️ 2700K</button>
+        <button type="button" onclick="setLightTemp(4000)">☀️ 4000K</button>
+        <button type="button" onclick="setLightTemp(6000)">❄️ 6000K</button>
+      </div>
+    </div>
     <div class="light-ctrl-row" id="lm-color-row">
       <label><span>Kleur</span></label>
       <input type="color" id="lm-color" value="#ffd166">

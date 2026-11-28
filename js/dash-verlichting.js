@@ -229,14 +229,27 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
 
     const modes = attrs.supported_color_modes || [];
     const hasBri = attrs.brightness !== undefined || modes.some(m => m !== 'onoff');
+    const hasTemp = modes.includes('color_temp') || attrs.color_temp_kelvin !== undefined || attrs.color_temp !== undefined;
     const hasColor = modes.some(m => ['hs', 'xy', 'rgb', 'rgbw', 'rgbww'].includes(m));
 
     document.getElementById('lm-bri-row').style.display = hasBri ? 'flex' : 'none';
+    document.getElementById('lm-temp-row').style.display = hasTemp ? 'flex' : 'none';
     document.getElementById('lm-color-row').style.display = hasColor ? 'flex' : 'none';
 
     const pct = attrs.brightness ? Math.round((attrs.brightness / 255) * 100) : 100;
     document.getElementById('lm-bri').value = pct;
     document.getElementById('lm-bri-val').textContent = `${pct}%`;
+
+    if (hasTemp) {
+      const minK = attrs.min_color_temp_kelvin || 2000;
+      const maxK = attrs.max_color_temp_kelvin || 6500;
+      const curK = attrs.color_temp_kelvin || (attrs.color_temp ? Math.round(1000000 / attrs.color_temp) : 3000);
+      const tEl = document.getElementById('lm-temp');
+      tEl.min = minK;
+      tEl.max = maxK;
+      tEl.value = Math.min(maxK, Math.max(minK, curK));
+      document.getElementById('lm-temp-val').textContent = `${tEl.value} K`;
+    }
 
     if (attrs.rgb_color && attrs.rgb_color.length === 3) {
       const hex = '#' + attrs.rgb_color.map(c => c.toString(16).padStart(2, '0')).join('');
@@ -267,6 +280,21 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
   document.getElementById('lm-bri').addEventListener('change', (e) => {
     if (activeLightId) callLightService('turn_on', { entity_id: activeLightId, brightness_pct: parseInt(e.target.value, 10) });
   });
+  document.getElementById('lm-temp').addEventListener('input', (e) => {
+    document.getElementById('lm-temp-val').textContent = `${e.target.value} K`;
+  });
+  document.getElementById('lm-temp').addEventListener('change', (e) => {
+    if (activeLightId) callLightService('turn_on', { entity_id: activeLightId, color_temp_kelvin: parseInt(e.target.value, 10) });
+  });
+  function setLightTemp(kelvin) {
+    const tEl = document.getElementById('lm-temp');
+    const minK = parseInt(tEl.min, 10) || 2000;
+    const maxK = parseInt(tEl.max, 10) || 6500;
+    const val = Math.min(maxK, Math.max(minK, kelvin));
+    tEl.value = val;
+    document.getElementById('lm-temp-val').textContent = `${val} K`;
+    if (activeLightId) callLightService('turn_on', { entity_id: activeLightId, color_temp_kelvin: val });
+  }
   document.getElementById('lm-color').addEventListener('change', (e) => {
     if (!activeLightId) return;
     const h = e.target.value;
