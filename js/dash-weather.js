@@ -113,7 +113,7 @@ async function loadOpenMeteo(lat, lon) {
       document.getElementById('cur-icon').src = iconUrl(w.icon);
       document.getElementById('cur-temp').textContent = `${c.temperature_2m.toFixed(1)}°C`;
       const fcEl = document.getElementById('cur-loc-forecast');
-      if (fcEl) fcEl.textContent = `${c.temperature_2m.toFixed(1)}°C`;
+      if (fcEl) fcEl.textContent = `Verwacht: ${c.temperature_2m.toFixed(1)}°C`;
       document.getElementById('cur-desc').textContent = w.text;
       document.getElementById('cur-feels').textContent = `Gevoelstemp: ${c.apparent_temperature.toFixed(1)}°C`;
       document.getElementById('cur-hum').textContent = `${c.relative_humidity_2m}%`;
@@ -187,14 +187,28 @@ async function refresh() {
     const lon = home?.longitude ?? 3.7174;
     const rawLoc = home?.friendly_name || 'Thuis';
     document.getElementById('loc-badge').textContent = rawLoc;
-    const locParts = rawLoc.split(',').map(s => s.trim());
     const cityEl = document.getElementById('cur-loc-city');
     const countryEl = document.getElementById('cur-loc-country');
-    if (cityEl) cityEl.textContent = locParts[0] || 'Thuis';
-    if (countryEl) countryEl.textContent = locParts[1] || '';
+    const geoKey = `${lat.toFixed(3)},${lon.toFixed(3)}`;
+    if (window._geoCacheKey !== geoKey) {
+      window._geoCacheKey = geoKey;
+      fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=nl`)
+        .then(r => r.ok ? r.json() : null)
+        .then(geo => {
+          if (!geo) return;
+          const city = geo.city || geo.locality || rawLoc;
+          const country = geo.countryName || '';
+          if (cityEl) cityEl.textContent = city;
+          if (countryEl) countryEl.textContent = country;
+          document.getElementById('loc-badge').textContent = city;
+        })
+        .catch(() => {
+          if (cityEl) cityEl.textContent = rawLoc;
+        });
+    }
 
     // Gebruik lokale buitentemperatuur indien beschikbaar
-    const extTemp = map['sensor.thuis_outdoor_temperature']?.state;
+    const extTemp = map['sensor.living_outside_temperature']?.state ?? map['sensor.thuis_outdoor_temperature']?.state;
     if (extTemp && !isNaN(parseFloat(extTemp))) {
       document.getElementById('cur-temp').textContent = `${parseFloat(extTemp).toFixed(1)}°C`;
     }
