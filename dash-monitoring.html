@@ -46,9 +46,15 @@
   <section class="card" style="grid-column: 1 / -1;">
     <div class="card-title">
       <span>🌐 Netwerk</span>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <button class="theme-btn" id="btn-speedtest" onclick="runSpeedtest()">▶ Speedtest</button>
-        <button class="theme-btn" id="btn-fasttest" onclick="runFasttest()">⚡ Fast.com</button>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button class="theme-btn" id="btn-speedtest" onclick="runSpeedtest()">▶ Manuele Speedtest</button>
+        <select class="theme-btn" id="speedtest-interval" onchange="setSpeedtestInterval(this.value)" title="Automatische speedtest interval">
+          <option value="0">Auto: Uit</option>
+          <option value="15">Elke 15m</option>
+          <option value="30">Elke 30m</option>
+          <option value="60">Elk uur</option>
+          <option value="180">Elke 3u</option>
+        </select>
         <span id="inet-stat">—</span>
       </div>
     </div>

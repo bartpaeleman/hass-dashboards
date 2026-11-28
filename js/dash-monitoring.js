@@ -64,6 +64,22 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     return res.json();
   }
 
+  const SPEEDTEST_INT_KEY = 'hass_speedtest_interval_min';
+  let speedtestTimer = null;
+
+  function setSpeedtestInterval(mins) {
+    const m = parseInt(mins, 10) || 0;
+    localStorage.setItem(SPEEDTEST_INT_KEY, String(m));
+    if (speedtestTimer) { clearInterval(speedtestTimer); speedtestTimer = null; }
+    if (m > 0) speedtestTimer = setInterval(runSpeedtest, m * 60000);
+  }
+  (function initSpeedtestInterval() {
+    const saved = localStorage.getItem(SPEEDTEST_INT_KEY) || '0';
+    const sel = document.getElementById('speedtest-interval');
+    if (sel) sel.value = saved;
+    setSpeedtestInterval(saved);
+  })();
+
   async function runSpeedtest() {
     const token = getAuthToken();
     const btn = document.getElementById('btn-speedtest');
@@ -74,44 +90,15 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       await fetch(`${HA_URL}/api/services/homeassistant/update_entity`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ entity_id: ['sensor.ookla_speedtest', 'sensor.speedtest_download'] })
+        body: JSON.stringify({ entity_id: 'sensor.iperf3_speedtest' })
       });
     } catch (e) {}
     setTimeout(() => {
-      btn.textContent = '▶ Speedtest';
+      btn.textContent = '▶ Manuele Speedtest';
       btn.style.borderColor = '';
       btn.disabled = false;
       refresh();
       refreshNetChart();
-    }, 5000);
-  }
-
-  async function runFasttest() {
-    const token = getAuthToken();
-    const btn = document.getElementById('btn-fasttest');
-    if (!token || !btn) return;
-    btn.textContent = '⏳ Fast.com...';
-    btn.style.borderColor = 'var(--warn)';
-    btn.disabled = true;
-    let ok = false;
-    try {
-      const res = await fetch(`${HA_URL}/api/services/homeassistant/update_entity`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ entity_id: ['sensor.fast_com_speedtest'] })
-      });
-      ok = res.ok;
-    } catch (e) {}
-    setTimeout(() => {
-      btn.textContent = ok ? '✔ Klaar' : '⚠ Fout';
-      btn.style.borderColor = ok ? 'var(--ok)' : 'var(--alert)';
-      refresh();
-      refreshNetChart();
-      setTimeout(() => {
-        btn.textContent = '⚡ Fast.com';
-        btn.style.borderColor = '';
-        btn.disabled = false;
-      }, 2000);
     }, 5000);
   }
 
@@ -137,27 +124,14 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       const inetEl = document.getElementById('inet-stat');
       inetEl.textContent = inet ? 'Online' : 'Offline';
       inetEl.className = inet ? 'ok' : 'alert';
-      const ookla = map['sensor.ookla_speedtest'];
-      const fast = map['sensor.fast_com_speedtest'];
-      const useFast = fast && fast.state && fast.state !== 'unavailable' && fast.state !== 'unknown' &&
-        (!ookla || !ookla.last_updated || new Date(fast.last_updated) >= new Date(ookla.last_updated));
-      let down, up, ping;
-      if (useFast) {
-        down = parseFloat(fast.state || 0).toFixed(0);
-        up = parseFloat(get('sensor.speedtest_upload') || 0).toFixed(0);
-        ping = parseFloat(get('sensor.speedtest_ping') || 0).toFixed(0);
-      } else if (ookla && ookla.state && ookla.state !== 'unavailable' && ookla.state !== 'unknown') {
-        down = parseFloat(ookla.state || 0).toFixed(0);
-        const upBw = parseFloat(ookla.attributes?.upload?.bandwidth ?? ookla.attributes?.upload);
-        up = !isNaN(upBw) ? (upBw > 10000 ? (upBw * 8) / 1000000 : upBw).toFixed(0) : parseFloat(get('sensor.speedtest_upload') || 0).toFixed(0);
-        const pLat = ookla.attributes?.ping?.latency;
-        ping = pLat !== undefined ? parseFloat(pLat).toFixed(0) : parseFloat(get('sensor.speedtest_ping') || 0).toFixed(0);
-      } else {
-        down = parseFloat(get('sensor.speedtest_download') || 0).toFixed(0);
-        up = parseFloat(get('sensor.speedtest_upload') || 0).toFixed(0);
-        ping = parseFloat(get('sensor.speedtest_ping') || 0).toFixed(0);
-      }
-      document.getElementById('net-spd').textContent = `${down}/${up} Mbps`;
+      const iperf = map['sensor.iperf3_speedtest'];
+      const downVal = iperf?.attributes?.download_mbps ?? get('sensor.iperf3_download');
+      const upVal = iperf?.attributes?.upload_mbps ?? get('sensor.iperf3_upload');
+      const pingVal = iperf?.attributes?.ping_ms ?? get('sensor.iperf3_ping');
+      const down = downVal !== null && downVal !== undefined && !isNaN(parseFloat(downVal)) ? parseFloat(downVal).toFixed(1) : '—';
+      const up = upVal !== null && upVal !== undefined && !isNaN(parseFloat(upVal)) ? parseFloat(upVal).toFixed(1) : '—';
+      const ping = pingVal !== null && pingVal !== undefined && !isNaN(parseFloat(pingVal)) ? parseFloat(pingVal).toFixed(1) : '—';
+      document.getElementById('net-spd').textContent = `${down} / ${up} Mbps`;
       document.getElementById('net-ping').textContent = `${ping} ms`;
 
       const routerOn = get('binary_sensor.router_verbinding') === 'on';
@@ -284,7 +258,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
     const since = startOfToday.toISOString();
     try {
-      const ents = 'sensor.ookla_speedtest,sensor.fast_com_speedtest,sensor.speedtest_download,sensor.speedtest_ping';
+      const ents = 'sensor.iperf3_download,sensor.iperf3_upload,sensor.iperf3_ping';
       const res = await fetch(`${HA_URL}/api/history/period/${since}?end_time=${encodeURIComponent(endOfToday.toISOString())}&filter_entity_id=${ents}&minimal_response&no_attributes`, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -293,11 +267,9 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       const byId = {};
       data.forEach(arr => { if (arr && arr.length) byId[arr[0].entity_id] = arr; });
 
-      const dlArr = (byId['sensor.ookla_speedtest'] && byId['sensor.ookla_speedtest'].some(p => !isNaN(parseFloat(p.state))))
-        ? byId['sensor.ookla_speedtest']
-        : (byId['sensor.speedtest_download'] || []);
-      const fastArr = byId['sensor.fast_com_speedtest'] || [];
-      const pingArr = byId['sensor.speedtest_ping'] || [];
+      const dlArr = byId['sensor.iperf3_download'] || [];
+      const fastArr = byId['sensor.iperf3_upload'] || [];
+      const pingArr = byId['sensor.iperf3_ping'] || [];
 
       const toHourPt = p => {
         const d = new Date(p.last_changed);
