@@ -126,3 +126,10 @@ header {
   width: 100%; padding: 10px; border-radius: 10px; border: none;
   background: var(--ok); color: #04130d; font-weight: 700; cursor: pointer;
 }
+
+.current-hero { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.cur-loc-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cur-loc-city { font-size: 1.15rem; font-weight: 700; color: var(--text); }
+.cur-loc-country { font-size: 0.82rem; color: var(--muted); }
+.cur-loc-forecast { font-size: 1.35rem; font-weight: 400; color: var(--info); margin-top: 4px; }
+.cur-weather-col { display: flex; align-items: center; gap: 12px; }

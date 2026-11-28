@@ -112,6 +112,8 @@ async function loadOpenMeteo(lat, lon) {
       const w = WEATHER_ICONS[c.weather_code] || { text: 'Onbekend', icon: 'not-available' };
       document.getElementById('cur-icon').src = iconUrl(w.icon);
       document.getElementById('cur-temp').textContent = `${c.temperature_2m.toFixed(1)}°C`;
+      const fcEl = document.getElementById('cur-loc-forecast');
+      if (fcEl) fcEl.textContent = `${c.temperature_2m.toFixed(1)}°C`;
       document.getElementById('cur-desc').textContent = w.text;
       document.getElementById('cur-feels').textContent = `Gevoelstemp: ${c.apparent_temperature.toFixed(1)}°C`;
       document.getElementById('cur-hum').textContent = `${c.relative_humidity_2m}%`;
@@ -183,7 +185,13 @@ async function refresh() {
     const home = map['zone.home']?.attributes;
     const lat = home?.latitude ?? 51.0543;
     const lon = home?.longitude ?? 3.7174;
-    document.getElementById('loc-badge').textContent = home?.friendly_name || 'Thuis';
+    const rawLoc = home?.friendly_name || 'Thuis';
+    document.getElementById('loc-badge').textContent = rawLoc;
+    const locParts = rawLoc.split(',').map(s => s.trim());
+    const cityEl = document.getElementById('cur-loc-city');
+    const countryEl = document.getElementById('cur-loc-country');
+    if (cityEl) cityEl.textContent = locParts[0] || 'Thuis';
+    if (countryEl) countryEl.textContent = locParts[1] || '';
 
     // Gebruik lokale buitentemperatuur indien beschikbaar
     const extTemp = map['sensor.thuis_outdoor_temperature']?.state;
