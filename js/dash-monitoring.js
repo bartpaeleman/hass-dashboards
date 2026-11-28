@@ -176,10 +176,12 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
 
       const plexRaw = get('sensor.homenas');
       const plexCount = parseInt(plexRaw, 10);
-      const streamsTxt = !isNaN(plexCount) && plexCount > 0 ? `${plexCount} streams` : (plexRaw ?? '—');
+      const streamsTxt = !isNaN(plexCount)
+        ? (plexCount === 1 ? '1 stream' : (plexCount > 1 ? `${plexCount} streams` : ''))
+        : (plexRaw && plexRaw !== 'unavailable' && plexRaw !== 'unknown' ? plexRaw : '');
       const plexUpd = get('update.plex_media_server_update') ?? get('update.plex_update') ?? get('binary_sensor.plex_update');
-      const plexUpdTxt = plexUpd === 'on' ? ' • Update!' : (plexUpd === 'off' ? ' • Up-to-date' : '');
-      document.getElementById('plex-streams').textContent = `${streamsTxt}${plexUpdTxt}`;
+      const plexUpdTxt = plexUpd === 'on' ? 'Update!' : (plexUpd === 'off' ? 'Up-to-date' : '');
+      document.getElementById('plex-streams').textContent = [streamsTxt, plexUpdTxt].filter(Boolean).join(' • ') || '—';
 
       const vWeb = get('sensor.laatste_versie_website');
       const verWebEl = document.getElementById('ver-web');
