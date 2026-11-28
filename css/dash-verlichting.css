@@ -107,3 +107,24 @@
   .light-ctrl-row label { font-size: 0.82rem; font-weight: 600; color: var(--muted); display: flex; justify-content: space-between; }
   .light-ctrl-row input[type="range"] { width: 100%; accent-color: var(--warn); }
   .light-ctrl-row input[type="color"] { width: 100%; height: 40px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); cursor: pointer; }
+
+  .card.card-auto {
+    background: linear-gradient(180deg, rgba(168, 85, 247, 0.14) 0%, rgba(168, 85, 247, 0.05) 100%);
+    border-color: rgba(168, 85, 247, 0.38);
+  }
+  .card.card-auto .card-title {
+    background: rgba(168, 85, 247, 0.22);
+    color: var(--purple, #a855f7);
+    padding: 6px 10px;
+    border-radius: 8px;
+  }
+  .card.card-zones {
+    background: linear-gradient(180deg, rgba(59, 130, 246, 0.14) 0%, rgba(59, 130, 246, 0.05) 100%);
+    border-color: rgba(59, 130, 246, 0.38);
+  }
+  .card.card-zones .card-title {
+    background: rgba(59, 130, 246, 0.22);
+    color: var(--info, #3b82f6);
+    padding: 6px 10px;
+    border-radius: 8px;
+  }

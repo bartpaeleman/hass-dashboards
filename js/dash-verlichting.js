@@ -315,7 +315,8 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
           </button>`;
         }).join('');
 
-        return `<section class="card">
+        const secCls = sec.isAuto ? 'card-auto' : (sec.title.includes('Zones') ? 'card-zones' : '');
+        return `<section class="card ${secCls}">
           <div class="card-title"><span>${sec.title}</span>${grpBtn}</div>
           <div class="${gridCls}">${btns}</div>
         </section>`;
