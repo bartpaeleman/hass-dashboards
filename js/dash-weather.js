@@ -111,7 +111,7 @@ async function loadOpenMeteo(lat, lon) {
       const c = data.current;
       const w = WEATHER_ICONS[c.weather_code] || { text: 'Onbekend', icon: 'not-available' };
       document.getElementById('cur-icon').src = iconUrl(w.icon);
-      document.getElementById('cur-temp').textContent = `${c.temperature_2m.toFixed(1)}°C`;
+      document.getElementById('cur-temp').textContent = `Verwacht: ${c.temperature_2m.toFixed(1)}°C`;
       document.getElementById('cur-desc').textContent = w.text;
       document.getElementById('cur-feels').textContent = `Gevoelstemp: ${c.apparent_temperature.toFixed(1)}°C`;
       document.getElementById('cur-hum').textContent = `${c.relative_humidity_2m}%`;
@@ -223,7 +223,7 @@ async function refresh() {
     // Herstel originele lokale buitentemperatuur in rechtse kolom indien beschikbaar
     const extTemp = map['sensor.thuis_outdoor_temperature']?.state;
     if (extTemp && !isNaN(parseFloat(extTemp))) {
-      document.getElementById('cur-temp').textContent = `${parseFloat(extTemp).toFixed(1)}°C`;
+      document.getElementById('cur-temp').textContent = `Verwacht: ${parseFloat(extTemp).toFixed(1)}°C`;
     }
 
     // Zon op / onder
