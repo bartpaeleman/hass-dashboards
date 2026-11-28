@@ -90,13 +90,14 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     const showCtrls = active || expandedPlayers.has(id);
     const title = attrs.media_title || attrs.app_name || '';
     const channel = attrs.media_channel || attrs.media_series_title || '';
+    const source = attrs.source || '';
     const isPlaying = st === 'playing';
     const isPaused = st === 'paused';
     const isStopped = ['idle', 'off', 'standby'].includes(st);
     const stateCls = isPlaying ? 'is-playing' : (isPaused ? 'is-paused' : (isStopped ? 'is-stopped' : ''));
     const volPct = typeof attrs.volume_level === 'number' ? Math.round(attrs.volume_level * 100) : null;
     const isMuted = Boolean(attrs.is_volume_muted);
-    const nowTxt = [channel, title].filter(Boolean).join(' • ') || (active ? 'Actief' : 'Uit / Stand-by');
+    const nowTxt = [source, channel, title].filter(Boolean).join(' • ') || (active ? 'Actief' : 'Uit / Stand-by');
 
     const ctrls = showCtrls ? `<div class="ctrl-row">
       <button class="m-btn" onclick="callService('media_player','media_previous_track',{entity_id:'${id}'})" title="Vorige">⏮</button>
@@ -133,7 +134,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     tv_kijken: {
       title: '🍿 TV Kijken',
       devices: [
-        { id: 'media_player.tv_woonkamer_philips', label: 'Philips TV', type: 'tv', allowPower: true }
+        { id: 'media_player.tv_woonkamer_philips', label: 'TV Woonkamer', type: 'tv', allowPower: true }
       ]
     },
     woonkamer: {
@@ -393,10 +394,14 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       document.getElementById('media-grid').innerHTML = `
         <section class="card">
           <div class="card-title clickable" onclick="openRoomOverlay('tv_kijken')"><span>🍿 TV Kijken</span><span class="title-hint">🎛️ Bedien</span></div>
-          <button class="pauze-btn ${pauzeOn ? 'on' : ''}" onclick="if(confirm('${pauzeOn ? 'TV Pauze uitschakelen?' : 'TV Pauze inschakelen?'}')) callService('input_boolean','toggle',{entity_id:'input_boolean.tv_pauze'})">
+          ${renderPlayer(map, 'media_player.tv_woonkamer_philips', 'TV Woonkamer', true)}
+        </section>
+
+        <section class="card card-tv-pauze">
+          <div class="card-title"><span>⏸ TV Pauze</span></div>
+          <button class="pauze-btn ${pauzeOn ? 'on' : ''}" style="margin-bottom:0;" onclick="if(confirm('${pauzeOn ? 'TV Pauze uitschakelen?' : 'TV Pauze inschakelen?'}')) callService('input_boolean','toggle',{entity_id:'input_boolean.tv_pauze'})">
             <span>⏸ TV Pauze</span><span>${pauzeOn ? 'AAN' : 'UIT'}</span>
           </button>
-          ${renderPlayer(map, 'media_player.tv_woonkamer_philips', 'Philips TV', true)}
         </section>
 
         <section class="card">

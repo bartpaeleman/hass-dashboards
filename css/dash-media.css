@@ -206,3 +206,9 @@
     background: var(--bg); color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; margin-bottom: 10px;
   }
   .token-box button { width: 100%; padding: 10px 14px; border: none; border-radius: 10px; background: var(--ok); color: #04130d; font-weight: 700; cursor: pointer; }
+
+  .card.card-tv-pauze {
+    border-color: rgba(245, 158, 11, 0.45);
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.14) 0%, rgba(245, 158, 11, 0.05) 100%);
+  }
+  .card.card-tv-pauze .card-title { color: var(--warn); }
