@@ -268,7 +268,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       data.forEach(arr => { if (arr && arr.length) byId[arr[0].entity_id] = arr; });
 
       const dlArr = byId['sensor.iperf3_download'] || [];
-      const fastArr = byId['sensor.iperf3_upload'] || [];
+      const upArr = byId['sensor.iperf3_upload'] || [];
       const pingArr = byId['sensor.iperf3_ping'] || [];
 
       const toHourPt = p => {
@@ -284,7 +284,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
         .map(toHourPt)
         .filter(p => p.d > startOfToday && p.d <= endOfToday && !isNaN(p.y) && p.y >= 0 && p.y < 10000)
         .sort((a, b) => a.x - b.x);
-      const fastPts = fastArr
+      const upPts = upArr
         .map(toHourPt)
         .filter(p => p.d > startOfToday && p.d <= endOfToday && !isNaN(p.y) && p.y >= 0 && p.y < 10000)
         .sort((a, b) => a.x - b.x);
@@ -306,7 +306,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
         data: {
           datasets: [
             { label: 'Speedtest (Mbps)', data: dlPts.map(p => ({ x: p.x, y: p.y })), borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.15)', fill: true, tension: 0.35, pointStyle: 'rect', pointRadius: 5, pointHoverRadius: 7, yAxisID: 'y' },
-            { label: 'Fast.com (Mbps)', data: fastPts.map(p => ({ x: p.x, y: p.y })), borderColor: '#f59e0b', backgroundColor: '#f59e0b', fill: false, tension: 0.35, pointStyle: 'rect', pointRadius: 6, pointHoverRadius: 8, yAxisID: 'y' },
+            { label: 'Upload (Mbps)', data: upPts.map(p => ({ x: p.x, y: p.y })), borderColor: '#f59e0b', backgroundColor: '#f59e0b', fill: false, tension: 0.35, pointStyle: 'rect', pointRadius: 6, pointHoverRadius: 8, yAxisID: 'y' },
             { label: 'Ping (ms)', data: pingPts.map(p => ({ x: p.x, y: p.y })), borderColor: '#06b6d4', backgroundColor: 'rgba(6,182,212,0.1)', fill: false, tension: 0.35, pointRadius: 2, yAxisID: 'yPing' }
           ]
         },
