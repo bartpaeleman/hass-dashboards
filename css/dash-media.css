@@ -115,13 +115,17 @@
     box-shadow: 0 0 14px rgba(245, 158, 11, 0.32);
   }
   .vol-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; }
-  .vol-btn { flex: 0 0 auto; min-width: 66px; min-height: 66px; font-size: 1.4rem; }
-  .vol-slider { flex: 1 1 160px; max-width: 320px; accent-color: var(--info); cursor: pointer; height: 10px; }
+  .vol-btn { flex: 0 0 auto; min-width: 66px; min-height: 66px; font-size: 1.5rem; font-weight: 700; }
+  .vol-slider-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; width: 100%; }
+  .vol-slider { flex: 1; accent-color: var(--info); cursor: pointer; height: 10px; }
   .vol-pct { font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--muted); min-width: 42px; text-align: right; }
   .dpad {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 260px; margin: 0 auto;
   }
-  .dpad .m-btn { padding: 12px; font-weight: 700; font-size: 0.95rem; border-radius: 12px; }
+  .dpad .m-btn {
+    min-width: 69px; min-height: 69px; padding: 10px 12px; font-weight: 700; font-size: 1.25rem;
+    border-radius: 14px; display: inline-flex; align-items: center; justify-content: center;
+  }
   .dpad-ok { background: rgba(59,130,246,0.18) !important; border-color: rgba(59,130,246,0.45) !important; }
   .source-select {
     width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
@@ -175,6 +179,9 @@
   .media-name { font-weight: 700; font-size: 0.92rem; }
   .media-state { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: rgba(148,163,184,0.15); color: var(--muted); font-weight: 600; }
   .media-box.active .media-state { background: var(--info); color: #fff; }
+  .media-box.is-playing .media-state { background: var(--ok); color: #04130d; }
+  .media-box.is-paused .media-state { background: var(--warn); color: #1f1300; }
+  .media-box.is-stopped .media-state { background: rgba(239, 68, 68, 0.2); color: var(--alert); border: 1px solid rgba(239, 68, 68, 0.4); }
   .media-now { font-size: 0.8rem; color: var(--muted); word-break: break-word; }
 
   .ctrl-row { display: flex; gap: 6px; flex-wrap: wrap; }

@@ -292,11 +292,11 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     const volHtml = `<div>
       <div class="ctrl-section-lbl">Volume</div>
       <div class="vol-row">
-        <button class="remote-btn vol-btn" onclick="callService('media_player','volume_mute',{entity_id:'${dev.id}',is_volume_muted:${!isMuted}})" title="Dempen">${isMuted ? '🔇' : '🔈'}</button>
-        <button class="remote-btn vol-btn" onclick="callService('media_player','volume_down',{entity_id:'${dev.id}'})" title="Zachter">🔉 −</button>
-        ${volPct !== null ? `<input class="vol-slider" type="range" min="0" max="100" value="${volPct}" onchange="callService('media_player','volume_set',{entity_id:'${dev.id}',volume_level:this.value/100})"><span class="vol-pct">${volPct}%</span>` : ''}
-        <button class="remote-btn vol-btn" onclick="callService('media_player','volume_up',{entity_id:'${dev.id}'})" title="Harder">🔊 +</button>
+        <button class="remote-btn vol-btn" onclick="callService('media_player','volume_down',{entity_id:'${dev.id}'})" title="Zachter">−</button>
+        <button class="remote-btn vol-btn" onclick="callService('media_player','volume_mute',{entity_id:'${dev.id}',is_volume_muted:${!isMuted}})" title="Dempen">${isMuted ? '🔇' : '🔊'}</button>
+        <button class="remote-btn vol-btn" onclick="callService('media_player','volume_up',{entity_id:'${dev.id}'})" title="Harder">+</button>
       </div>
+      ${volPct !== null ? `<div class="vol-slider-row"><input class="vol-slider" type="range" min="0" max="100" value="${volPct}" onchange="callService('media_player','volume_set',{entity_id:'${dev.id}',volume_level:this.value/100})"><span class="vol-pct">${volPct}%</span></div>` : ''}
     </div>`;
 
     const sendNav = (cmd) => remoteId
