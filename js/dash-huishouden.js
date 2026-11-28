@@ -285,9 +285,9 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       document.getElementById('el-batt-soc').textContent = `${Math.round(parseFloat(get('sensor.adj0b1302u_state_of_charge')) || 0)}%`;
       document.getElementById('el-batt-stat').textContent = get('sensor.batterij_status') || '—';
 
-      document.getElementById('en-elec').textContent = `${parseFloat(get('sensor.electriciteit_vandaag') || 0).toFixed(2)} kWh`;
-      document.getElementById('en-gas').textContent = `${parseFloat(get('sensor.gasverbruik_vandaag') || 0).toFixed(2)} m³`;
-      document.getElementById('en-inj').textContent = `${parseFloat(get('sensor.injectie_vandaag') || 0).toFixed(2)} kWh`;
+      document.getElementById('en-elec').textContent = parseFloat(get('sensor.electriciteit_vandaag') || 0).toFixed(2);
+      document.getElementById('en-gas').textContent = parseFloat(get('sensor.gasverbruik_vandaag') || 0).toFixed(2);
+      document.getElementById('en-inj').textContent = parseFloat(get('sensor.injectie_vandaag') || 0).toFixed(2);
     } catch (e) {
       pill.textContent = 'OFFLINE'; pill.classList.add('error'); dot.style.background = 'var(--alert)';
       document.getElementById('status-sub').textContent = `Fout: ${e.message}`;
