@@ -88,8 +88,8 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       <button class="m-btn" onclick="callService('media_player','media_previous_track',{entity_id:'${id}'})" title="Vorige">⏮</button>
       <button class="m-btn" onclick="callService('media_player','media_play_pause',{entity_id:'${id}'})" title="Afspelen/Pauze">⏯</button>
       <button class="m-btn" onclick="callService('media_player','media_next_track',{entity_id:'${id}'})" title="Volgende">⏭</button>
-      <button class="m-btn" onclick="callService('media_player','volume_down',{entity_id:'${id}'})" title="Zachter">🔉</button>
-      <button class="m-btn" onclick="callService('media_player','volume_up',{entity_id:'${id}'})" title="Harder">🔊</button>
+      <button class="m-btn" onclick="callService('media_player','volume_down',{entity_id:'${id}'})" title="Zachter">🔉 −</button>
+      <button class="m-btn" onclick="callService('media_player','volume_up',{entity_id:'${id}'})" title="Harder">🔊 +</button>
       ${allowPower ? `<button class="m-btn" onclick="callService('media_player','toggle',{entity_id:'${id}'})" title="Aan/Uit">⏻</button>` : ''}
     </div>` : (allowPower ? `<div class="ctrl-row"><button class="m-btn" onclick="callService('media_player','toggle',{entity_id:'${id}'})">⏻ Aan / Uit</button></div>` : '');
 
@@ -293,9 +293,9 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       <div class="ctrl-section-lbl">Volume</div>
       <div class="vol-row">
         <button class="remote-btn vol-btn" onclick="callService('media_player','volume_mute',{entity_id:'${dev.id}',is_volume_muted:${!isMuted}})" title="Dempen">${isMuted ? '🔇' : '🔈'}</button>
-        <button class="remote-btn vol-btn" onclick="callService('media_player','volume_down',{entity_id:'${dev.id}'})" title="Zachter">🔉</button>
+        <button class="remote-btn vol-btn" onclick="callService('media_player','volume_down',{entity_id:'${dev.id}'})" title="Zachter">🔉 −</button>
         ${volPct !== null ? `<input class="vol-slider" type="range" min="0" max="100" value="${volPct}" onchange="callService('media_player','volume_set',{entity_id:'${dev.id}',volume_level:this.value/100})"><span class="vol-pct">${volPct}%</span>` : ''}
-        <button class="remote-btn vol-btn" onclick="callService('media_player','volume_up',{entity_id:'${dev.id}'})" title="Harder">🔊</button>
+        <button class="remote-btn vol-btn" onclick="callService('media_player','volume_up',{entity_id:'${dev.id}'})" title="Harder">🔊 +</button>
       </div>
     </div>`;
 
@@ -339,8 +339,8 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
         <div class="device-status-top"><span>${dev.label}</span><span>${st}</span></div>
         <div class="device-now">${nowTxt}</div>
       </div>
-      ${powerHtml}
       ${volHtml}
+      ${powerHtml}
       ${dpadHtml}
       ${sourcesHtml}
     `;
