@@ -82,18 +82,29 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     const active = !['off', 'unavailable', 'unknown', 'standby'].includes(st);
     const title = attrs.media_title || attrs.app_name || '';
     const channel = attrs.media_channel || attrs.media_series_title || '';
+    const isPlaying = st === 'playing';
+    const isPaused = st === 'paused';
+    const isStopped = ['idle', 'off', 'standby'].includes(st);
+    const stateCls = isPlaying ? 'is-playing' : (isPaused ? 'is-paused' : (isStopped ? 'is-stopped' : ''));
+    const volPct = typeof attrs.volume_level === 'number' ? Math.round(attrs.volume_level * 100) : null;
+    const isMuted = Boolean(attrs.is_volume_muted);
     const nowTxt = [channel, title].filter(Boolean).join(' • ') || (active ? 'Actief' : 'Uit / Stand-by');
 
     const ctrls = active ? `<div class="ctrl-row">
       <button class="m-btn" onclick="callService('media_player','media_previous_track',{entity_id:'${id}'})" title="Vorige">⏮</button>
       <button class="m-btn" onclick="callService('media_player','media_play_pause',{entity_id:'${id}'})" title="Afspelen/Pauze">⏯</button>
       <button class="m-btn" onclick="callService('media_player','media_next_track',{entity_id:'${id}'})" title="Volgende">⏭</button>
-      <button class="m-btn" onclick="callService('media_player','volume_down',{entity_id:'${id}'})" title="Zachter">🔉 −</button>
-      <button class="m-btn" onclick="callService('media_player','volume_up',{entity_id:'${id}'})" title="Harder">🔊 +</button>
       ${allowPower ? `<button class="m-btn" onclick="callService('media_player','toggle',{entity_id:'${id}'})" title="Aan/Uit">⏻</button>` : ''}
-    </div>` : (allowPower ? `<div class="ctrl-row"><button class="m-btn" onclick="callService('media_player','toggle',{entity_id:'${id}'})">⏻ Aan / Uit</button></div>` : '');
+    </div>
+    <div class="ctrl-row">
+      <button class="m-btn" onclick="callService('media_player','volume_down',{entity_id:'${id}'})" title="Zachter">−</button>
+      <button class="m-btn" onclick="callService('media_player','volume_mute',{entity_id:'${id}',is_volume_muted:${!isMuted}})" title="Dempen">${isMuted ? '🔇' : '🔊'}</button>
+      <button class="m-btn" onclick="callService('media_player','volume_up',{entity_id:'${id}'})" title="Harder">+</button>
+    </div>
+    ${volPct !== null ? `<div class="vol-slider-row"><input class="vol-slider" type="range" min="0" max="100" value="${volPct}" onchange="callService('media_player','volume_set',{entity_id:'${id}',volume_level:this.value/100})"><span class="vol-pct">${volPct}%</span></div>` : ''}`
+    : (allowPower ? `<div class="ctrl-row"><button class="m-btn" onclick="callService('media_player','toggle',{entity_id:'${id}'})">⏻ Aan / Uit</button></div>` : '');
 
-    return `<div class="media-box ${active ? 'active' : ''}">
+    return `<div class="media-box ${active ? 'active' : ''} ${stateCls}">
       <div class="media-head"><span class="media-name">${label}</span><span class="media-state">${st}</span></div>
       <div class="media-now">${nowTxt}</div>
       ${ctrls}
