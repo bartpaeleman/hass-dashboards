@@ -64,22 +64,6 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     return res.json();
   }
 
-  const SPEEDTEST_INT_KEY = 'hass_speedtest_interval_min';
-  let speedtestTimer = null;
-
-  function setSpeedtestInterval(mins) {
-    const m = parseInt(mins, 10) || 0;
-    localStorage.setItem(SPEEDTEST_INT_KEY, String(m));
-    if (speedtestTimer) { clearInterval(speedtestTimer); speedtestTimer = null; }
-    if (m > 0) speedtestTimer = setInterval(runSpeedtest, m * 60000);
-  }
-  (function initSpeedtestInterval() {
-    const saved = localStorage.getItem(SPEEDTEST_INT_KEY) || '0';
-    const sel = document.getElementById('speedtest-interval');
-    if (sel) sel.value = saved;
-    setSpeedtestInterval(saved);
-  })();
-
   async function runSpeedtest() {
     const token = getAuthToken();
     const btn = document.getElementById('btn-speedtest');
@@ -101,22 +85,6 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       refreshNetChart();
     }, 5000);
   }
-
-  const PING_INT_KEY = 'hass_ping_interval_min';
-  let pingTimer = null;
-
-  function setPingInterval(mins) {
-    const m = parseInt(mins, 10) || 0;
-    localStorage.setItem(PING_INT_KEY, String(m));
-    if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
-    if (m > 0) pingTimer = setInterval(runPing, m * 60000);
-  }
-  (function initPingInterval() {
-    const saved = localStorage.getItem(PING_INT_KEY) || '0';
-    const sel = document.getElementById('ping-interval');
-    if (sel) sel.value = saved;
-    setPingInterval(saved);
-  })();
 
   async function runPing() {
     const token = getAuthToken();

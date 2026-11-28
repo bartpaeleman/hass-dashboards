@@ -128,3 +128,37 @@
     padding: 6px 10px;
     border-radius: 8px;
   }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) .card.card-auto {
+      background: linear-gradient(180deg, rgba(168, 85, 247, 0.10) 0%, rgba(168, 85, 247, 0.04) 100%);
+      border-color: rgba(147, 51, 234, 0.35);
+    }
+    :root:not([data-theme="dark"]) .card.card-auto .card-title {
+      background: rgba(168, 85, 247, 0.18);
+      color: #6b21a8;
+    }
+    :root:not([data-theme="dark"]) .card.card-zones {
+      background: linear-gradient(180deg, rgba(59, 130, 246, 0.10) 0%, rgba(59, 130, 246, 0.04) 100%);
+      border-color: rgba(37, 99, 235, 0.35);
+    }
+    :root:not([data-theme="dark"]) .card.card-zones .card-title {
+      background: rgba(59, 130, 246, 0.18);
+      color: #1e40af;
+    }
+  }
+  :root[data-theme="light"] .card.card-auto {
+    background: linear-gradient(180deg, rgba(168, 85, 247, 0.10) 0%, rgba(168, 85, 247, 0.04) 100%);
+    border-color: rgba(147, 51, 234, 0.35);
+  }
+  :root[data-theme="light"] .card.card-auto .card-title {
+    background: rgba(168, 85, 247, 0.18);
+    color: #6b21a8;
+  }
+  :root[data-theme="light"] .card.card-zones {
+    background: linear-gradient(180deg, rgba(59, 130, 246, 0.10) 0%, rgba(59, 130, 246, 0.04) 100%);
+    border-color: rgba(37, 99, 235, 0.35);
+  }
+  :root[data-theme="light"] .card.card-zones .card-title {
+    background: rgba(59, 130, 246, 0.18);
+    color: #1e40af;
+  }

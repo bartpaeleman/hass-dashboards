@@ -48,21 +48,7 @@
       <span>🌐 Netwerk</span>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <button class="theme-btn" id="btn-speedtest" onclick="runSpeedtest()">▶ Manuele Speedtest</button>
-        <select class="theme-btn" id="speedtest-interval" onchange="setSpeedtestInterval(this.value)" title="Automatische speedtest interval">
-          <option value="0">Speedtest: Uit</option>
-          <option value="15">Elke 15m</option>
-          <option value="30">Elke 30m</option>
-          <option value="60">Elk uur</option>
-          <option value="180">Elke 3u</option>
-        </select>
         <button class="theme-btn" id="btn-ping" onclick="runPing()">📡 Manuele Ping</button>
-        <select class="theme-btn" id="ping-interval" onchange="setPingInterval(this.value)" title="Automatische ping interval">
-          <option value="0">Ping: Uit</option>
-          <option value="1">Elke 1m</option>
-          <option value="5">Elke 5m</option>
-          <option value="15">Elke 15m</option>
-          <option value="30">Elke 30m</option>
-        </select>
         <span id="inet-stat">—</span>
       </div>
     </div>
