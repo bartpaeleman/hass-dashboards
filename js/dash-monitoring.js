@@ -102,6 +102,43 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     }, 5000);
   }
 
+  const PING_INT_KEY = 'hass_ping_interval_min';
+  let pingTimer = null;
+
+  function setPingInterval(mins) {
+    const m = parseInt(mins, 10) || 0;
+    localStorage.setItem(PING_INT_KEY, String(m));
+    if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+    if (m > 0) pingTimer = setInterval(runPing, m * 60000);
+  }
+  (function initPingInterval() {
+    const saved = localStorage.getItem(PING_INT_KEY) || '0';
+    const sel = document.getElementById('ping-interval');
+    if (sel) sel.value = saved;
+    setPingInterval(saved);
+  })();
+
+  async function runPing() {
+    const token = getAuthToken();
+    const btn = document.getElementById('btn-ping');
+    if (!token || !btn) return;
+    btn.textContent = '⏳ Ping...';
+    btn.disabled = true;
+    try {
+      await fetch(`${HA_URL}/api/services/homeassistant/update_entity`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ entity_id: 'sensor.internet_ping_raw' })
+      });
+    } catch (e) {}
+    setTimeout(() => {
+      btn.textContent = '📡 Manuele Ping';
+      btn.disabled = false;
+      refresh();
+      refreshNetChart();
+    }, 2500);
+  }
+
   async function refresh() {
     const pill = document.getElementById('conn-pill'), dot = document.getElementById('conn-dot');
     try {
@@ -127,7 +164,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       const iperf = map['sensor.iperf3_speedtest'];
       const downVal = iperf?.attributes?.download_mbps ?? get('sensor.iperf3_download');
       const upVal = iperf?.attributes?.upload_mbps ?? get('sensor.iperf3_upload');
-      const pingVal = iperf?.attributes?.ping_ms ?? get('sensor.iperf3_ping');
+      const pingVal = get('sensor.internet_ping_raw') ?? iperf?.attributes?.ping_ms ?? get('sensor.iperf3_ping');
       const down = downVal !== null && downVal !== undefined && !isNaN(parseFloat(downVal)) ? parseFloat(downVal).toFixed(1) : '—';
       const up = upVal !== null && upVal !== undefined && !isNaN(parseFloat(upVal)) ? parseFloat(upVal).toFixed(1) : '—';
       const ping = pingVal !== null && pingVal !== undefined && !isNaN(parseFloat(pingVal)) ? parseFloat(pingVal).toFixed(1) : '—';
@@ -258,7 +295,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
     const since = startOfToday.toISOString();
     try {
-      const ents = 'sensor.iperf3_download,sensor.iperf3_upload,sensor.iperf3_ping';
+      const ents = 'sensor.iperf3_download,sensor.iperf3_upload,sensor.internet_ping_raw,sensor.iperf3_ping';
       const res = await fetch(`${HA_URL}/api/history/period/${since}?end_time=${encodeURIComponent(endOfToday.toISOString())}&filter_entity_id=${ents}&minimal_response&no_attributes`, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -269,7 +306,9 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
 
       const dlArr = byId['sensor.iperf3_download'] || [];
       const upArr = byId['sensor.iperf3_upload'] || [];
-      const pingArr = byId['sensor.iperf3_ping'] || [];
+      const pingArr = (byId['sensor.internet_ping_raw'] && byId['sensor.internet_ping_raw'].length)
+        ? byId['sensor.internet_ping_raw']
+        : (byId['sensor.iperf3_ping'] || []);
 
       const toHourPt = p => {
         const d = new Date(p.last_changed);
