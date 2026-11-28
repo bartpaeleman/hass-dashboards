@@ -339,8 +339,8 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
         <div class="device-status-top"><span>${dev.label}</span><span>${st}</span></div>
         <div class="device-now">${nowTxt}</div>
       </div>
-      ${powerHtml}
       ${volHtml}
+      ${powerHtml}
       ${dpadHtml}
       ${sourcesHtml}
     `;
