@@ -353,7 +353,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
               grid: { display: false }
             },
             y: { position: 'left', beginAtZero: true, ticks: { color: '#10b981', maxTicksLimit: 5, font: { size: 10 }, padding: 2 }, grid: { color: 'rgba(148,163,184,0.1)' } },
-            yUpload: { position: 'right', min: 0, max: 40, ticks: { color: '#f59e0b', maxTicksLimit: 5, font: { size: 10 }, padding: 2 }, grid: { drawOnChartArea: false } },
+            yUpload: { position: 'right', min: 0, max: 50, ticks: { color: '#f59e0b', maxTicksLimit: 5, font: { size: 10 }, padding: 2 }, grid: { drawOnChartArea: false } },
             yPing: { position: 'right', beginAtZero: true, ticks: { color: '#06b6d4', maxTicksLimit: 5, font: { size: 10 }, padding: 2 }, grid: { drawOnChartArea: false } }
           }
         }
