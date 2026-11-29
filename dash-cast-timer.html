@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="nl" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HASS Cast Hub — TV Pauze Timer</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/common.css">
+<style>
+  html, body {
+    height: 100vh;
+    width: 100vw;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #070b12 !important;
+    color: #f1f5f9;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  .timer-wrap {
+    height: 100vh;
+    width: 100vw;
+    padding: 18px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .timer-top {
+    flex: 2;
+    background: linear-gradient(180deg, #0f1623 0%, rgba(15, 22, 35, 0.85) 100%);
+    border: 2px solid #1e293b;
+    border-radius: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px;
+  }
+  .timer-top.active { border-color: rgba(245, 158, 11, 0.65); }
+  .timer-top.paused { border-color: rgba(59, 130, 246, 0.65); }
+  .timer-lbl {
+    font-size: clamp(1.1rem, 3.2vh, 1.8rem);
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #94a3b8;
+  }
+  .timer-top.active .timer-lbl { color: #f59e0b; }
+  .timer-top.paused .timer-lbl { color: #3b82f6; }
+  .timer-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(4.8rem, 24vh, 12rem);
+    font-weight: 800;
+    line-height: 1;
+    color: #f1f5f9;
+  }
+  .timer-btns {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .hub-btn {
+    border-radius: 20px;
+    border: 2px solid #1e293b;
+    background: #0f1623;
+    color: #f1f5f9;
+    font-size: clamp(1.2rem, 3.8vh, 2rem);
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    transition: transform 0.1s;
+  }
+  .hub-btn:active { transform: scale(0.97); }
+  .hub-btn.pause { border-color: rgba(245, 158, 11, 0.6); background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+  .hub-btn.stop { border-color: rgba(239, 68, 68, 0.6); background: rgba(239, 68, 68, 0.18); color: #f87171; }
+</style>
+</head>
+<body>
+<main class="timer-wrap">
+  <section class="timer-top" id="timer-box">
+    <div class="timer-lbl" id="timer-lbl">⏸ TV PAUZE TIMER</div>
+    <div class="timer-val" id="timer-val">10:00</div>
+  </section>
+  <section class="timer-btns">
+    <button class="hub-btn pause" id="btn-pause" onclick="togglePauseTimer()">⏸ PAUZE TIMER</button>
+    <button class="hub-btn stop" id="btn-stop" onclick="stopTvPauze()">⏹ STOP TIMER</button>
+  </section>
+</main>
+
+<script>
+  const HA_URL = window.location.origin.startsWith('http') && window.location.hostname !== '' && window.location.hostname !== 'localhost'
+    ? window.location.origin : 'http://192.168.0.220:8123';
+  const urlToken = new URLSearchParams(window.location.search).get('token');
+  if (urlToken) localStorage.setItem('hass_manual_token', urlToken);
+
+  function getToken() {
+    const m = localStorage.getItem('hass_manual_token');
+    if (m) return m;
+    try {
+      const raw = localStorage.getItem('hassTokens');
+      if (raw) return JSON.parse(raw)?.access_token || null;
+    } catch (e) {}
+    return null;
+  }
+
+  let timerState = 'idle';
+  let finishesAt = null;
+  let remainingSec = 600;
+
+  function parseHms(hms) {
+    if (!hms || !hms.includes(':')) return 0;
+    const p = hms.split(':').map(Number);
+    return (p[0] || 0) * 3600 + (p[1] || 0) * 60 + (p[2] || 0);
+  }
+
+  function fmtMmSs(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function renderClock() {
+    let sec = remainingSec;
+    if (timerState === 'active' && finishesAt) {
+      sec = Math.max(0, (finishesAt - Date.now()) / 1000);
+    }
+    document.getElementById('timer-val').textContent = fmtMmSs(sec);
+    const box = document.getElementById('timer-box');
+    const lbl = document.getElementById('timer-lbl');
+    const btnP = document.getElementById('btn-pause');
+    box.className = `timer-top ${timerState === 'active' ? 'active' : (timerState === 'paused' ? 'paused' : '')}`;
+    if (timerState === 'active') {
+      lbl.textContent = '⏸ TV PAUZE ACTIEF';
+      btnP.textContent = '⏸ PAUZE TIMER';
+    } else if (timerState === 'paused') {
+      lbl.textContent = '⏯ GEPAUZEERD';
+      btnP.textContent = '▶ HERVAT TIMER';
+    } else {
+      lbl.textContent = '✓ TV PAUZE KLAAR';
+      btnP.textContent = '⏸ PAUZE TIMER';
+    }
+  }
+
+  async function fetchTimer() {
+    const token = getToken();
+    if (!token) return;
+    try {
+      const res = await fetch(`${HA_URL}/api/states/timer.tv_pauze`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      timerState = data.state || 'idle';
+      const attrs = data.attributes || {};
+      if (timerState === 'active' && attrs.finishes_at) {
+        finishesAt = new Date(attrs.finishes_at).getTime();
+      } else {
+        finishesAt = null;
+        remainingSec = attrs.remaining ? parseHms(attrs.remaining) : (timerState === 'idle' ? 0 : 600);
+      }
+      renderClock();
+    } catch (e) {}
+  }
+
+  async function callSvc(domain, service, data) {
+    const token = getToken();
+    if (!token) return;
+    await fetch(`${HA_URL}/api/services/${domain}/${service}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    setTimeout(fetchTimer, 300);
+  }
+
+  function togglePauseTimer() {
+    if (timerState === 'paused') {
+      callSvc('timer', 'start', { entity_id: 'timer.tv_pauze' });
+    } else {
+      callSvc('timer', 'pause', { entity_id: 'timer.tv_pauze' });
+    }
+  }
+
+  async function stopTvPauze() {
+    await callSvc('script', 'turn_on', { entity_id: 'script.tvpauze_stop' });
+    await callSvc('media_player', 'turn_off', { entity_id: 'media_player.hub_max' });
+  }
+
+  fetchTimer();
+  setInterval(fetchTimer, 3000);
+  setInterval(renderClock, 250);
+</script>
+</body>
+</html>
