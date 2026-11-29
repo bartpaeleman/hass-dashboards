@@ -19,12 +19,13 @@
   }
   .timer-wrap {
     box-sizing: border-box;
-    height: 100vh;
+    height: 100dvh;
+    max-height: 100vh;
     width: 100vw;
-    padding: 18px 24px 28px;
+    padding: 14px 20px 36px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
   }
   .timer-top {
     flex: 2;
@@ -109,9 +110,9 @@
     return null;
   }
 
-  let timerState = 'active';
-  let finishesAt = Date.now() + 600 * 1000;
-  let remainingSec = 600;
+  let timerState = 'idle';
+  let finishesAt = null;
+  let remainingSec = 0;
 
   function parseHms(hms) {
     if (!hms || !hms.includes(':')) return 0;
@@ -157,15 +158,16 @@
       });
       if (!res.ok) return;
       const data = await res.json();
-      const haState = data.state || 'idle';
+      timerState = data.state || 'idle';
       const attrs = data.attributes || {};
-      if (haState === 'active' && attrs.finishes_at) {
-        timerState = 'active';
+      if (timerState === 'active' && attrs.finishes_at) {
         finishesAt = new Date(attrs.finishes_at).getTime();
-      } else if (haState === 'paused') {
-        timerState = 'paused';
+      } else if (timerState === 'paused') {
         finishesAt = null;
-        remainingSec = attrs.remaining ? parseHms(attrs.remaining) : remainingSec;
+        remainingSec = attrs.remaining ? parseHms(attrs.remaining) : 0;
+      } else {
+        finishesAt = null;
+        remainingSec = 0;
       }
       renderClock();
     } catch (e) {}
@@ -207,7 +209,7 @@
   }
 
   fetchTimer();
-  setInterval(fetchTimer, 3000);
+  setInterval(fetchTimer, 1000);
   setInterval(renderClock, 250);
 </script>
 </body>
