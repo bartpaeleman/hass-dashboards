@@ -118,7 +118,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       : `<span class="media-state" style="cursor:pointer" onclick="callService('media_player','turn_off',{entity_id:'${id}'})" title="Klik om casten te stoppen">${st}</span>`;
 
     const timerRow = id === 'media_player.hub_max' ? `<div class="ctrl-row">
-      <button class="m-btn" onclick="callService('cast','show_lovelace_view',{entity_id:'media_player.hub_max',view_path:'epanel'})">⚡ Cast Energie Panel</button>
+      <button class="m-btn" onclick="callService('dash_cast','load_url',{entity_id:'media_player.hub_max',url:'${HA_URL}/local/dashboards/dash-cast-hub.html?token='+encodeURIComponent(getAuthToken()||''),force:true})">⚡ Cast Energie Panel</button>
       ${active ? `<button class="m-btn" style="border-color:rgba(239,68,68,0.45);color:var(--alert);" onclick="callService('media_player','turn_off',{entity_id:'media_player.hub_max'})">⏹ Stop Cast</button>` : ''}
     </div>` : '';
 
