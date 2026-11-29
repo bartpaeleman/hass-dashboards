@@ -112,16 +112,9 @@
     return null;
   }
 
-  let authPaused = false;
-  let timerState = 'idle';
-  let finishesAt = null;
-  let remainingSec = 0;
-
-  function parseHms(hms) {
-    if (!hms || !hms.includes(':')) return 0;
-    const p = hms.split(':').map(Number);
-    return (p[0] || 0) * 3600 + (p[1] || 0) * 60 + (p[2] || 0);
-  }
+  let timerState = 'active';
+  let finishesAt = Date.now() + 600 * 1000;
+  let remainingSec = 600;
 
   function fmtMmSs(sec) {
     const s = Math.max(0, Math.floor(sec));
@@ -134,6 +127,7 @@
     let sec = remainingSec;
     if (timerState === 'active' && finishesAt) {
       sec = Math.max(0, (finishesAt - Date.now()) / 1000);
+      if (sec <= 0) timerState = 'idle';
     }
     document.getElementById('timer-val').textContent = fmtMmSs(sec);
     const box = document.getElementById('timer-box');
@@ -148,65 +142,37 @@
       btnP.textContent = '▶ HERVAT TIMER';
     } else {
       lbl.textContent = '✓ TV PAUZE KLAAR';
-      btnP.textContent = '⏸ PAUZE TIMER';
+      btnP.textContent = '▶ HERSTART TIMER';
     }
-  }
-
-  async function fetchTimer() {
-    if (authPaused) return;
-    const token = getToken();
-    if (!token) return;
-    try {
-      const res = await fetch(`${HA_URL}/api/states/timer.tv_pauze`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.status === 401 || res.status === 403) {
-        authPaused = true;
-        localStorage.removeItem('hass_manual_token');
-        document.getElementById('timer-lbl').textContent = '⚠ ONGELDIG TOKEN';
-        return;
-      }
-      if (!res.ok) return;
-      const data = await res.json();
-      timerState = data.state || 'idle';
-      const attrs = data.attributes || {};
-      if (timerState === 'active' && attrs.finishes_at) {
-        finishesAt = new Date(attrs.finishes_at).getTime();
-      } else if (timerState === 'paused') {
-        finishesAt = null;
-        remainingSec = attrs.remaining ? parseHms(attrs.remaining) : 0;
-      } else {
-        finishesAt = null;
-        remainingSec = 0;
-      }
-      renderClock();
-    } catch (e) {}
   }
 
   async function callSvc(domain, service, data) {
     const token = getToken();
     if (!token) return;
-    await fetch(`${HA_URL}/api/services/${domain}/${service}`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
-    });
-    setTimeout(fetchTimer, 300);
+    try {
+      await fetch(`${HA_URL}/api/services/${domain}/${service}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+    } catch (e) {}
   }
 
   function togglePauseTimer() {
     if (timerState === 'paused') {
       timerState = 'active';
       finishesAt = Date.now() + remainingSec * 1000;
-      renderClock();
-      callSvc('timer', 'start', { entity_id: 'timer.tv_pauze' });
+    } else if (timerState === 'idle') {
+      timerState = 'active';
+      remainingSec = 600;
+      finishesAt = Date.now() + 600 * 1000;
+      callSvc('script', 'turn_on', { entity_id: 'script.tvpauze' });
     } else {
       if (finishesAt) remainingSec = Math.max(0, (finishesAt - Date.now()) / 1000);
       timerState = 'paused';
       finishesAt = null;
-      renderClock();
-      callSvc('timer', 'pause', { entity_id: 'timer.tv_pauze' });
     }
+    renderClock();
   }
 
   async function stopTvPauze() {
@@ -218,8 +184,7 @@
     await callSvc('media_player', 'turn_off', { entity_id: 'media_player.hub_max' });
   }
 
-  fetchTimer();
-  setInterval(fetchTimer, 1000);
+  renderClock();
   setInterval(renderClock, 250);
 </script>
 </body>
