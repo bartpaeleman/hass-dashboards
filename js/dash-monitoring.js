@@ -336,7 +336,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
         data: {
           datasets: [
             { label: 'Download (Mbps)', data: dlPts.map(p => ({ x: p.x, y: p.y })), borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.15)', fill: true, tension: 0.35, pointStyle: 'rect', pointRadius: 5, pointHoverRadius: 7, yAxisID: 'y' },
-            { label: 'Upload (Mbps)', data: upPts.map(p => ({ x: p.x, y: p.y })), borderColor: '#f59e0b', backgroundColor: '#f59e0b', fill: false, tension: 0.35, pointStyle: 'rect', pointRadius: 6, pointHoverRadius: 8, yAxisID: 'y' },
+            { label: 'Upload (Mbps)', data: upPts.map(p => ({ x: p.x, y: p.y })), borderColor: '#f59e0b', backgroundColor: '#f59e0b', fill: false, tension: 0.35, pointStyle: 'rect', pointRadius: 6, pointHoverRadius: 8, yAxisID: 'yUpload' },
             { label: 'Ping (ms)', data: pingPts.map(p => ({ x: p.x, y: p.y })), borderColor: '#06b6d4', backgroundColor: 'rgba(6,182,212,0.1)', fill: false, tension: 0.35, pointRadius: 2, yAxisID: 'yPing' }
           ]
         },
@@ -353,6 +353,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
               grid: { display: false }
             },
             y: { position: 'left', beginAtZero: true, ticks: { color: '#10b981', maxTicksLimit: 5, font: { size: 10 }, padding: 2 }, grid: { color: 'rgba(148,163,184,0.1)' } },
+            yUpload: { position: 'right', min: 0, max: 40, ticks: { color: '#f59e0b', maxTicksLimit: 5, font: { size: 10 }, padding: 2 }, grid: { drawOnChartArea: false } },
             yPing: { position: 'right', beginAtZero: true, ticks: { color: '#06b6d4', maxTicksLimit: 5, font: { size: 10 }, padding: 2 }, grid: { drawOnChartArea: false } }
           }
         }
