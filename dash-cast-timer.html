@@ -18,9 +18,10 @@
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   }
   .timer-wrap {
+    box-sizing: border-box;
     height: 100vh;
     width: 100vw;
-    padding: 18px 24px;
+    padding: 18px 24px 28px;
     display: flex;
     flex-direction: column;
     gap: 16px;
@@ -108,8 +109,8 @@
     return null;
   }
 
-  let timerState = 'idle';
-  let finishesAt = null;
+  let timerState = 'active';
+  let finishesAt = Date.now() + 600 * 1000;
   let remainingSec = 600;
 
   function parseHms(hms) {
@@ -156,13 +157,15 @@
       });
       if (!res.ok) return;
       const data = await res.json();
-      timerState = data.state || 'idle';
+      const haState = data.state || 'idle';
       const attrs = data.attributes || {};
-      if (timerState === 'active' && attrs.finishes_at) {
+      if (haState === 'active' && attrs.finishes_at) {
+        timerState = 'active';
         finishesAt = new Date(attrs.finishes_at).getTime();
-      } else {
+      } else if (haState === 'paused') {
+        timerState = 'paused';
         finishesAt = null;
-        remainingSec = attrs.remaining ? parseHms(attrs.remaining) : (timerState === 'idle' ? 0 : 600);
+        remainingSec = attrs.remaining ? parseHms(attrs.remaining) : remainingSec;
       }
       renderClock();
     } catch (e) {}
