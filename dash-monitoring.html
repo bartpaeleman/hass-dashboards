@@ -29,7 +29,7 @@
 <main class="main-grid">
   <!-- Systeem info (2 rijen van 4 kolommen) -->
   <section class="card" style="grid-column: 1 / -1;">
-    <div class="card-title"><span>🖥️ Systeem info</span></div>
+    <div class="card-title"><span>🖥️ Systeem info</span><span id="sys-status-badge"></span></div>
     <div class="kpi-row-4">
       <div class="kpi-box"><div class="kpi-label">CPU Gebruik</div><div class="kpi-val" id="sys-cpu">—%</div></div>
       <div class="kpi-box"><div class="kpi-label">Geheugen</div><div class="kpi-val" id="sys-ram">—%</div></div>
@@ -47,7 +47,10 @@
     <details>
       <summary class="card-title" style="cursor:pointer;list-style:none;margin-bottom:0;">
         <span>🗄️ NAS Systemen (QNAP)</span>
-        <span id="nas-summary" style="font-size:0.78rem;color:var(--muted);">Klik om te openen ▾</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;margin-left:auto;">
+          <span id="nas-status-badge"></span>
+          <span id="nas-summary" style="font-size:0.78rem;color:var(--muted);">Klik om te openen ▾</span>
+        </span>
       </summary>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;margin-top:12px;">
         <div class="kpi-box" style="padding:12px;">
@@ -84,6 +87,7 @@
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <button class="theme-btn" id="btn-speedtest" onclick="runSpeedtest()">▶ Manuele Speedtest</button>
         <button class="theme-btn" id="btn-ping" onclick="runPing()">📡 Manuele Ping</button>
+        <span id="net-status-badge"></span>
         <span id="inet-stat">—</span>
       </div>
     </div>
@@ -100,12 +104,17 @@
 
   <!-- Batterijen -->
   <section class="card batt-section">
-    <div class="card-title">
-      <span>🔋 BATTERIJEN</span>
-      <span id="batt-count">—</span>
-    </div>
-    <div class="urgent-banner" id="urgent-banner"></div>
-    <div class="batt-grid" id="batt-grid"></div>
+    <details open>
+      <summary class="card-title" style="cursor:pointer;list-style:none;">
+        <span>🔋 BATTERIJEN</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;margin-left:auto;">
+          <span id="batt-count">—</span>
+          <span>▾</span>
+        </span>
+      </summary>
+      <div class="urgent-banner" id="urgent-banner"></div>
+      <div class="batt-grid" id="batt-grid"></div>
+    </details>
   </section>
 </main>
 

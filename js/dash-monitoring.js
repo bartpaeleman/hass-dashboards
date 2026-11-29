@@ -239,6 +239,24 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       const n2NicEl = document.getElementById('nas2-nic');
       if (n2NicEl) n2NicEl.textContent = `0:${n2Nic0} • 1:${n2Nic1}`;
 
+      const setSectionBadge = (id, level) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const bg = level === 'alert' ? '#ef4444' : (level === 'warn' ? '#f59e0b' : '#10b981');
+        const txt = level === 'ok' ? 'ALLES OK' : 'ALARM';
+        el.innerHTML = `<span style="background:${bg};color:#fff;padding:2px 8px;border-radius:999px;font-weight:700;font-size:0.72rem;">${txt}</span>`;
+      };
+
+      const sysClasses = ['ver-hass', 'ver-nas', 'bak-state', 'ver-web'].map(id => document.getElementById(id)?.className || '');
+      const sysLevel = sysClasses.some(c => c.includes('alert')) ? 'alert' : (sysClasses.some(c => c.includes('warn')) ? 'warn' : 'ok');
+      setSectionBadge('sys-status-badge', sysLevel);
+
+      const nasClasses = [n1Temp.cls, n1Cpu.cls, n1Ram.cls, n1Vol1.cls, n1Vol2.cls, n2Temp.cls, n2Cpu.cls, n2Ram.cls, n2Vol1.cls];
+      const nasLevel = nasClasses.some(c => c.includes('alert')) ? 'alert' : (nasClasses.some(c => c.includes('warn')) ? 'warn' : 'ok');
+      setSectionBadge('nas-status-badge', nasLevel);
+
+      setSectionBadge('net-status-badge', (!inet || !routerOn) ? 'alert' : 'ok');
+
       const nasSumEl = document.getElementById('nas-summary');
       if (nasSumEl) nasSumEl.textContent = `NAS1: ${n1Temp.txt} (${n1Cpu.txt} CPU) • NAS2: ${n2St} (${n2Temp.txt}) ▾`;
 
