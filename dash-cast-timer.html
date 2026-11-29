@@ -2,6 +2,8 @@
 <html lang="nl" data-theme="dark">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>HASS Cast Hub — TV Pauze Timer</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
@@ -104,12 +106,13 @@
     const m = localStorage.getItem('hass_manual_token');
     if (m) return m;
     try {
-      const raw = localStorage.getItem('hassTokens');
+      const raw = localStorage.getItem('hassTokens') || (window.parent && window.parent.localStorage && window.parent.localStorage.getItem('hassTokens'));
       if (raw) return JSON.parse(raw)?.access_token || null;
     } catch (e) {}
     return null;
   }
 
+  let authPaused = false;
   let timerState = 'idle';
   let finishesAt = null;
   let remainingSec = 0;
@@ -150,12 +153,19 @@
   }
 
   async function fetchTimer() {
+    if (authPaused) return;
     const token = getToken();
     if (!token) return;
     try {
       const res = await fetch(`${HA_URL}/api/states/timer.tv_pauze`, {
         headers: { Authorization: `Bearer ${token}` }
       });
+      if (res.status === 401 || res.status === 403) {
+        authPaused = true;
+        localStorage.removeItem('hass_manual_token');
+        document.getElementById('timer-lbl').textContent = '⚠ ONGELDIG TOKEN';
+        return;
+      }
       if (!res.ok) return;
       const data = await res.json();
       timerState = data.state || 'idle';
