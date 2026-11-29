@@ -134,6 +134,12 @@
   <div id="batt-bar"></div>
 </div>
 
+<script>
+  (function () {
+    const t = new URLSearchParams(window.location.search).get('token');
+    if (t) localStorage.setItem('hass_manual_token', t);
+  })();
+</script>
 <script src="js/common.js"></script>
 <script src="js/dash-energy.js"></script>
 </body>
