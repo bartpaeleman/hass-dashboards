@@ -184,13 +184,24 @@
 
   function togglePauseTimer() {
     if (timerState === 'paused') {
+      timerState = 'active';
+      finishesAt = Date.now() + remainingSec * 1000;
+      renderClock();
       callSvc('timer', 'start', { entity_id: 'timer.tv_pauze' });
     } else {
+      if (finishesAt) remainingSec = Math.max(0, (finishesAt - Date.now()) / 1000);
+      timerState = 'paused';
+      finishesAt = null;
+      renderClock();
       callSvc('timer', 'pause', { entity_id: 'timer.tv_pauze' });
     }
   }
 
   async function stopTvPauze() {
+    timerState = 'idle';
+    finishesAt = null;
+    remainingSec = 0;
+    renderClock();
     await callSvc('script', 'turn_on', { entity_id: 'script.tvpauze_stop' });
     await callSvc('media_player', 'turn_off', { entity_id: 'media_player.hub_max' });
   }
