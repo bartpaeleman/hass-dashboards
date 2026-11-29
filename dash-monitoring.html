@@ -29,17 +29,25 @@
 <main class="main-grid">
   <!-- Systeem info (2 rijen van 4 kolommen) -->
   <section class="card" style="grid-column: 1 / -1;">
-    <div class="card-title"><span>🖥️ Systeem info</span><span id="sys-status-badge" style="margin-left:auto;"></span></div>
-    <div class="kpi-row-4">
-      <div class="kpi-box"><div class="kpi-label">CPU Gebruik</div><div class="kpi-val" id="sys-cpu">—%</div></div>
-      <div class="kpi-box"><div class="kpi-label">Geheugen</div><div class="kpi-val" id="sys-ram">—%</div></div>
-      <div class="kpi-box"><div class="kpi-label">HASS Versie</div><div class="kpi-val" id="ver-hass">—</div></div>
-      <div class="kpi-box"><div class="kpi-label">HomeNAS Update</div><div class="kpi-val" id="ver-nas">—</div></div>
-      <div class="kpi-box"><div class="kpi-label">Back-up Status</div><div class="kpi-val" id="bak-state">—</div></div>
-      <div class="kpi-box"><div class="kpi-label">Laatste Back-up</div><div class="kpi-val" id="bak-last">—</div></div>
-      <div class="kpi-box"><div class="kpi-label">Plex</div><div class="kpi-val" id="plex-streams" style="font-size:clamp(0.75rem,2.2vw,0.95rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">—</div></div>
-      <div class="kpi-box" id="ver-web-box"><div class="kpi-label">HASS Web</div><div class="kpi-val" id="ver-web">—</div></div>
-    </div>
+    <details open>
+      <summary class="card-title" style="cursor:pointer;list-style:none;">
+        <span>🖥️ Systeem info</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;margin-left:auto;">
+          <span id="sys-status-badge"></span>
+          <span>▾</span>
+        </span>
+      </summary>
+      <div class="kpi-row-4">
+        <div class="kpi-box"><div class="kpi-label">CPU Gebruik</div><div class="kpi-val" id="sys-cpu">—%</div></div>
+        <div class="kpi-box"><div class="kpi-label">Geheugen</div><div class="kpi-val" id="sys-ram">—%</div></div>
+        <div class="kpi-box"><div class="kpi-label">HASS Versie</div><div class="kpi-val" id="ver-hass">—</div></div>
+        <div class="kpi-box"><div class="kpi-label">HomeNAS Update</div><div class="kpi-val" id="ver-nas">—</div></div>
+        <div class="kpi-box"><div class="kpi-label">Back-up Status</div><div class="kpi-val" id="bak-state">—</div></div>
+        <div class="kpi-box"><div class="kpi-label">Laatste Back-up</div><div class="kpi-val" id="bak-last">—</div></div>
+        <div class="kpi-box"><div class="kpi-label">Plex</div><div class="kpi-val" id="plex-streams" style="font-size:clamp(0.75rem,2.2vw,0.95rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">—</div></div>
+        <div class="kpi-box" id="ver-web-box"><div class="kpi-label">HASS Web</div><div class="kpi-val" id="ver-web">—</div></div>
+      </div>
+    </details>
   </section>
 
   <!-- NAS Systemen (QNAP, inklapbaar) -->
@@ -82,23 +90,26 @@
 
   <!-- Netwerk -->
   <section class="card" style="grid-column: 1 / -1;">
-    <div class="card-title">
-      <span>🌐 Netwerk</span>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;">
-        <button class="theme-btn" id="btn-speedtest" onclick="runSpeedtest()">▶ Manuele Speedtest</button>
-        <button class="theme-btn" id="btn-ping" onclick="runPing()">📡 Manuele Ping</button>
-        <span id="net-status-badge"></span>
+    <details open>
+      <summary class="card-title" style="cursor:pointer;list-style:none;">
+        <span>🌐 Netwerk</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;">
+          <button class="theme-btn" id="btn-speedtest" onclick="event.preventDefault();runSpeedtest()">▶ Manuele Speedtest</button>
+          <button class="theme-btn" id="btn-ping" onclick="event.preventDefault();runPing()">📡 Manuele Ping</button>
+          <span id="net-status-badge"></span>
+          <span>▾</span>
+        </span>
+      </summary>
+      <div class="kpi-row-4">
+        <div class="kpi-box"><div class="kpi-label">Down / Up</div><div class="kpi-val" id="net-spd">— / —</div></div>
+        <div class="kpi-box"><div class="kpi-label">Ping</div><div class="kpi-val" id="net-ping">— ms</div></div>
+        <div class="kpi-box"><div class="kpi-label">Router</div><div class="kpi-val" id="net-router">—</div></div>
+        <div class="kpi-box"><div class="kpi-label">Extern IP</div><div class="kpi-val" id="net-ip" style="font-size:0.95rem;">—</div></div>
       </div>
-    </div>
-    <div class="kpi-row-4">
-      <div class="kpi-box"><div class="kpi-label">Down / Up</div><div class="kpi-val" id="net-spd">— / —</div></div>
-      <div class="kpi-box"><div class="kpi-label">Ping</div><div class="kpi-val" id="net-ping">— ms</div></div>
-      <div class="kpi-box"><div class="kpi-label">Router</div><div class="kpi-val" id="net-router">—</div></div>
-      <div class="kpi-box"><div class="kpi-label">Extern IP</div><div class="kpi-val" id="net-ip" style="font-size:0.95rem;">—</div></div>
-    </div>
-    <div style="position:relative; height:190px; width:100%; margin-top:4px;">
-      <canvas id="net-chart"></canvas>
-    </div>
+      <div style="position:relative; height:190px; width:100%; margin-top:4px;">
+        <canvas id="net-chart"></canvas>
+      </div>
+    </details>
   </section>
 
   <!-- Batterijen -->
