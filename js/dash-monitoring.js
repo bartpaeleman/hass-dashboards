@@ -241,7 +241,14 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
 
       // Sorteren op beschikbare capaciteit (laagste / urgent bovenaan)
       batts.sort((a, b) => a.sortVal - b.sortVal);
-      document.getElementById('batt-count').textContent = `${batts.length} apparaten`;
+      const redCount = batts.filter(b => b.urgent).length;
+      const orangeCount = batts.filter(b => !b.urgent && b.low).length;
+      const greenCount = batts.filter(b => !b.urgent && !b.low).length;
+      document.getElementById('batt-count').innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">` +
+        `<span style="background:#ef4444;color:#fff;padding:2px 8px;border-radius:999px;font-weight:700;font-size:0.78rem;" title="Dringend (rood)">${redCount}</span>` +
+        `<span style="background:#f59e0b;color:#fff;padding:2px 8px;border-radius:999px;font-weight:700;font-size:0.78rem;" title="Laag (oranje)">${orangeCount}</span>` +
+        `<span style="background:#10b981;color:#fff;padding:2px 8px;border-radius:999px;font-weight:700;font-size:0.78rem;" title="OK (groen)">${greenCount}</span>` +
+        `</span>`;
 
       // Dringende melding bovenaan (<= 10% of binary_sensor 'on')
       const urgentList = batts.filter(b => b.urgent);
