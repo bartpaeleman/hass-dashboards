@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="nl" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>HASS Cast Hub — Energiestroom</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/common.css">
 <link rel="stylesheet" href="css/dash-energy.css">
 <style>
@@ -14,19 +14,20 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
+    background: #070b12 !important;
+    color: #f1f5f9;
   }
   .hub-wrap {
     height: 100vh;
     width: 100vw;
-    padding: 20px 28px;
+    padding: 12px 16px;
     display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 14px;
+    align-items: center;
+    justify-content: center;
   }
   .hub-flow {
-    flex: 1;
-    min-height: 0;
+    width: 100%;
+    height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -34,89 +35,59 @@
   .hub-flow svg {
     width: 100%;
     height: 100%;
-    max-height: 100%;
   }
-  .hub-flow .node-label { font-size: 12px; font-weight: 700; }
-  .hub-flow .node-val { font-size: 17px; font-weight: 700; }
-  .hub-flow .node-sub { font-size: 10.5px; }
-  .hub-kpis {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-  }
-  .hub-kpis .kpi-box {
-    padding: 16px 22px;
-  }
-  .hub-kpis .kpi-label {
-    font-size: 0.95rem;
-  }
-  .hub-kpis .kpi-value {
-    font-size: 1.65rem;
-  }
+  .hub-flow .node-label { font-size: 14px; font-weight: 700; }
+  .hub-flow .node-val { font-size: 24px; font-weight: 800; }
+  .hub-flow .node-sub { font-size: 12px; font-weight: 600; }
 </style>
 </head>
 <body>
 <main class="hub-wrap">
   <div class="hub-flow">
-    <svg viewBox="0 0 520 330" preserveAspectRatio="xMidYMid meet">
-      <path class="flow-line" d="M 260 86 L 260 132" />
-      <path class="flow-line" d="M 135 170 L 195 170" />
-      <path class="flow-line" d="M 325 170 L 385 170" />
-      <path class="flow-line" d="M 260 210 L 260 250" />
+    <svg viewBox="0 0 560 340" preserveAspectRatio="xMidYMid meet">
+      <path class="flow-line" d="M 280 96 L 280 128" />
+      <path class="flow-line" d="M 154 173 L 205 173" />
+      <path class="flow-line" d="M 355 173 L 406 173" />
+      <path class="flow-line" d="M 280 218 L 280 250" />
 
-      <path id="line-solar" class="flow-active" stroke="var(--solar)" d="M 260 86 L 260 132" />
-      <path id="line-grid" class="flow-active" stroke="var(--grid-in)" d="M 135 170 L 195 170" />
-      <path id="line-batt" class="flow-active" stroke="var(--battery)" d="M 325 170 L 385 170" />
+      <path id="line-solar" class="flow-active" stroke="var(--solar)" d="M 280 96 L 280 128" />
+      <path id="line-grid" class="flow-active" stroke="var(--grid-in)" d="M 154 173 L 205 173" />
+      <path id="line-batt" class="flow-active" stroke="var(--battery)" d="M 355 173 L 406 173" />
 
-      <g transform="translate(185, 8)">
-        <rect class="node-box" width="150" height="78" stroke="var(--solar)" />
-        <text class="node-label" x="75" y="23">☀️ Zonnepanelen</text>
-        <text class="node-val c-solar" id="svg-solar-w" x="75" y="47">— W</text>
-        <text class="node-sub" id="svg-solar-today" x="75" y="65">Vandaag: — kWh</text>
+      <g transform="translate(195, 6)">
+        <rect class="node-box" width="170" height="90" stroke="var(--solar)" />
+        <text class="node-label" x="85" y="25">☀️ Zonnepanelen</text>
+        <text class="node-val c-solar" id="svg-solar-w" x="85" y="55">— W</text>
+        <text class="node-sub" id="svg-solar-today" x="85" y="77">Vandaag: — kWh</text>
       </g>
 
-      <g transform="translate(5, 130)">
-        <rect class="node-box" width="130" height="80" stroke="var(--grid-in)" id="box-grid" />
-        <text class="node-label" id="svg-grid-label" x="65" y="23">⚡ Stroomnet</text>
-        <text class="node-val" id="svg-grid-w" x="65" y="47">— W</text>
-        <text class="node-sub" id="svg-grid-tariff" x="65" y="66">Tarief: —</text>
+      <g transform="translate(8, 128)">
+        <rect class="node-box" width="146" height="90" stroke="var(--grid-in)" id="box-grid" />
+        <text class="node-label" id="svg-grid-label" x="73" y="25">⚡ Stroomnet</text>
+        <text class="node-val" id="svg-grid-w" x="73" y="55">— W</text>
+        <text class="node-sub" id="svg-grid-tariff" x="73" y="77">Tarief: —</text>
       </g>
 
-      <g transform="translate(195, 130)">
-        <rect class="node-box" width="130" height="80" stroke="var(--home)" />
-        <text class="node-label" x="65" y="23">🏠 Huis</text>
-        <text class="node-val c-home" id="svg-home-w" x="65" y="47">— W</text>
-        <text class="node-sub" id="svg-auto-idx" x="65" y="66">Autonomie: —%</text>
+      <g transform="translate(205, 128)">
+        <rect class="node-box" width="150" height="90" stroke="var(--home)" />
+        <text class="node-label" x="75" y="25">🏠 Huis</text>
+        <text class="node-val c-home" id="svg-home-w" x="75" y="55">— W</text>
+        <text class="node-sub" id="svg-auto-idx" x="75" y="77">Autonomie: —%</text>
       </g>
 
-      <g transform="translate(385, 130)">
-        <rect class="node-box" width="130" height="80" stroke="var(--battery)" />
-        <text class="node-label" x="65" y="23">🔋 Batterij</text>
-        <text class="node-val c-battery" id="svg-batt-soc" x="65" y="47">— %</text>
-        <text class="node-sub" id="svg-batt-w" x="65" y="66">— W</text>
+      <g transform="translate(406, 128)">
+        <rect class="node-box" width="146" height="90" stroke="var(--battery)" />
+        <text class="node-label" x="73" y="25">🔋 Batterij</text>
+        <text class="node-val c-battery" id="svg-batt-soc" x="73" y="55">— %</text>
+        <text class="node-sub" id="svg-batt-w" x="73" y="77">— W</text>
       </g>
 
-      <g transform="translate(165, 250)">
-        <rect class="node-box" width="190" height="68" stroke="var(--border)" />
-        <text class="node-label" x="95" y="23">📊 Maandpiek</text>
-        <text class="node-val" id="svg-peak-kw" x="95" y="50">— kW</text>
+      <g transform="translate(175, 250)">
+        <rect class="node-box" width="210" height="78" stroke="var(--border)" />
+        <text class="node-label" x="105" y="26">📊 Maandpiek</text>
+        <text class="node-val" id="svg-peak-kw" x="105" y="58">— kW</text>
       </g>
     </svg>
-  </div>
-
-  <div class="hub-kpis">
-    <div class="kpi-box">
-      <div class="kpi-label"><span>⏱️ Piekuur Vandaag</span></div>
-      <div class="kpi-value" id="bot-peak-time">—</div>
-    </div>
-    <div class="kpi-box">
-      <div class="kpi-label"><span>🏠 Bruto Verbruik</span></div>
-      <div class="kpi-value c-home" id="bot-bruto">— W</div>
-    </div>
-    <div class="kpi-box">
-      <div class="kpi-label"><span>⚡ Net Afhankelijkheid</span></div>
-      <div class="kpi-value c-grid-in" id="bot-net-dep">— W</div>
-    </div>
   </div>
 </main>
 
