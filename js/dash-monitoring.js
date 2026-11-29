@@ -200,6 +200,48 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
         if (verWebBox) { verWebBox.style.background = ''; verWebBox.style.borderColor = ''; }
       }
 
+      // NAS 1 & NAS 2 (QNAP)
+      const fmtNum = (val, unit = '', warnAt = 80, alertAt = 92) => {
+        const n = parseFloat(val);
+        if (isNaN(n)) return { txt: '—', cls: 'kpi-val' };
+        const cls = n >= alertAt ? 'kpi-val alert' : (n >= warnAt ? 'kpi-val warn' : 'kpi-val ok');
+        return { txt: `${Math.round(n)}${unit}`, cls };
+      };
+      const setKpi = (id, obj) => {
+        const el = document.getElementById(id);
+        if (el) { el.textContent = obj.txt; el.className = obj.cls; }
+      };
+      const n1Temp = fmtNum(get('sensor.bureau_nas1_systeemtemperatuur'), '°C', 50, 65);
+      const n1Cpu = fmtNum(get('sensor.bureau_nas1_cpu_gebruik'), '%', 80, 95);
+      const n1Ram = fmtNum(get('sensor.bureau_nas1_geheugengebruik'), '%', 85, 95);
+      const n1Vol1 = fmtNum(get('sensor.bureau_nas1_volume_used_datavol1'), '%', 80, 90);
+      const n1Vol2 = fmtNum(get('sensor.bureau_nas1_volume_used_ssdvol1'), '%', 80, 90);
+      setKpi('nas1-temp', n1Temp); setKpi('nas1-cpu', n1Cpu); setKpi('nas1-ram', n1Ram);
+      setKpi('nas1-vol1', n1Vol1); setKpi('nas1-vol2', n1Vol2);
+      const n1Nic0 = get('sensor.bureau_nas1_eth0_link') ?? '—';
+      const n1Nic1 = get('sensor.bureau_nas1_eth1_link') ?? '—';
+      const n1NicEl = document.getElementById('nas1-nic');
+      if (n1NicEl) n1NicEl.textContent = `0:${n1Nic0} • 1:${n1Nic1}`;
+
+      const n2St = get('sensor.bureau_nas2_status') ?? '—';
+      const n2StEl = document.getElementById('nas2-status');
+      if (n2StEl) {
+        n2StEl.textContent = n2St;
+        n2StEl.className = ['ok', 'good', 'online'].includes(n2St.toLowerCase()) ? 'ok' : 'warn';
+      }
+      const n2Temp = fmtNum(get('sensor.bureau_nas2_systeemtemperatuur'), '°C', 50, 65);
+      const n2Cpu = fmtNum(get('sensor.bureau_nas2_cpu_gebruik'), '%', 80, 95);
+      const n2Ram = fmtNum(get('sensor.bureau_nas2_geheugengebruik'), '%', 85, 95);
+      const n2Vol1 = fmtNum(get('sensor.bureau_nas2_volume_used_volume_1'), '%', 80, 90);
+      setKpi('nas2-temp', n2Temp); setKpi('nas2-cpu', n2Cpu); setKpi('nas2-ram', n2Ram); setKpi('nas2-vol1', n2Vol1);
+      const n2Nic0 = get('sensor.bureau_nas2_eth0_link') ?? '—';
+      const n2Nic1 = get('sensor.bureau_nas2_eth1_link') ?? '—';
+      const n2NicEl = document.getElementById('nas2-nic');
+      if (n2NicEl) n2NicEl.textContent = `0:${n2Nic0} • 1:${n2Nic1}`;
+
+      const nasSumEl = document.getElementById('nas-summary');
+      if (nasSumEl) nasSumEl.textContent = `NAS1: ${n1Temp.txt} (${n1Cpu.txt} CPU) • NAS2: ${n2St} (${n2Temp.txt}) ▾`;
+
       // Alle apparaat-batterijen verzamelen (exclusief thuisbatterij/housekeeper/solar/ipad)
       const excludeWords = ['adj0b1302u', 'ha_housekeeper', 'housekeeper', 'solar', 'ipad', 'iphone', '63p15', 'thuisbatterij', 'batterij_vermogen', 'batterij_stroom', 'batterij_spanning', 'batterij_soc', 'mobby'];
       const batts = [];

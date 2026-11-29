@@ -42,6 +42,41 @@
     </div>
   </section>
 
+  <!-- NAS Systemen (QNAP, inklapbaar) -->
+  <section class="card" style="grid-column: 1 / -1;">
+    <details>
+      <summary class="card-title" style="cursor:pointer;list-style:none;margin-bottom:0;">
+        <span>🗄️ NAS Systemen (QNAP)</span>
+        <span id="nas-summary" style="font-size:0.78rem;color:var(--muted);">Klik om te openen ▾</span>
+      </summary>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;margin-top:12px;">
+        <div class="kpi-box" style="padding:12px;">
+          <div class="kpi-label" style="margin-bottom:8px;font-weight:700;color:var(--text);">NAS 1 (Bureau)</div>
+          <div class="kpi-row-4" style="grid-template-columns:repeat(3,1fr);gap:8px;">
+            <div class="kpi-box"><div class="kpi-label">Temp</div><div class="kpi-val" id="nas1-temp">—°C</div></div>
+            <div class="kpi-box"><div class="kpi-label">CPU</div><div class="kpi-val" id="nas1-cpu">—%</div></div>
+            <div class="kpi-box"><div class="kpi-label">RAM</div><div class="kpi-val" id="nas1-ram">—%</div></div>
+            <div class="kpi-box"><div class="kpi-label">DataVol1</div><div class="kpi-val" id="nas1-vol1">—%</div></div>
+            <div class="kpi-box"><div class="kpi-label">SSDVol1</div><div class="kpi-val" id="nas1-vol2">—%</div></div>
+            <div class="kpi-box"><div class="kpi-label">NICs</div><div class="kpi-val" id="nas1-nic" style="font-size:0.78rem;">—</div></div>
+          </div>
+        </div>
+        <div class="kpi-box" style="padding:12px;">
+          <div class="kpi-label" style="margin-bottom:8px;font-weight:700;color:var(--text);display:flex;justify-content:space-between;">
+            <span>NAS 2 (Bureau)</span><span id="nas2-status" class="ok">—</span>
+          </div>
+          <div class="kpi-row-4" style="grid-template-columns:repeat(3,1fr);gap:8px;">
+            <div class="kpi-box"><div class="kpi-label">Temp</div><div class="kpi-val" id="nas2-temp">—°C</div></div>
+            <div class="kpi-box"><div class="kpi-label">CPU</div><div class="kpi-val" id="nas2-cpu">—%</div></div>
+            <div class="kpi-box"><div class="kpi-label">RAM</div><div class="kpi-val" id="nas2-ram">—%</div></div>
+            <div class="kpi-box"><div class="kpi-label">Volume 1</div><div class="kpi-val" id="nas2-vol1">—%</div></div>
+            <div class="kpi-box" style="grid-column:span 2;"><div class="kpi-label">NICs</div><div class="kpi-val" id="nas2-nic" style="font-size:0.78rem;">—</div></div>
+          </div>
+        </div>
+      </div>
+    </details>
+  </section>
+
   <!-- Netwerk -->
   <section class="card" style="grid-column: 1 / -1;">
     <div class="card-title">
