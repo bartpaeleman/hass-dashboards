@@ -288,6 +288,16 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       document.getElementById('en-elec').textContent = parseFloat(get('sensor.electriciteit_vandaag') || 0).toFixed(2);
       document.getElementById('en-gas').textContent = parseFloat(get('sensor.gasverbruik_vandaag') || 0).toFixed(2);
       document.getElementById('en-inj').textContent = parseFloat(get('sensor.injectie_vandaag') || 0).toFixed(2);
+
+      const hubState = get('media_player.hub_max') || 'off';
+      const hubActive = !['off', 'unavailable', 'unknown', 'standby'].includes(hubState);
+      const castEl = document.getElementById('cast-hub-actions');
+      if (castEl) {
+        castEl.innerHTML = `
+          <button class="vac-btn" onclick="callService('dash_cast','load_url',{entity_id:'media_player.hub_max',url:'${HA_URL}/local/dashboards/dash-cast-hub.html?token='+encodeURIComponent(getAuthToken()||''),force:true})">⚡ Cast Energie Panel</button>
+          ${hubActive ? `<button class="vac-btn" style="border-color:rgba(239,68,68,0.45);color:var(--alert);" onclick="callService('media_player','turn_off',{entity_id:'media_player.hub_max'})">⏹ Stop Cast</button>` : ''}
+        `;
+      }
     } catch (e) {
       pill.textContent = 'OFFLINE'; pill.classList.add('error'); dot.style.background = 'var(--alert)';
       document.getElementById('status-sub').textContent = `Fout: ${e.message}`;
