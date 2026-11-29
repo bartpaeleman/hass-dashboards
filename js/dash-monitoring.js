@@ -375,15 +375,15 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
 
       const dlPts = dlArr
         .map(toHourPt)
-        .filter(p => p.d > startOfToday && p.d <= endOfToday && !isNaN(p.y) && p.y >= 0 && p.y < 10000)
+        .filter(p => p.d > startOfToday && p.d <= endOfToday && p.x >= 6 && p.x <= 23 && !isNaN(p.y) && p.y >= 0 && p.y < 10000)
         .sort((a, b) => a.x - b.x);
       const upPts = upArr
         .map(toHourPt)
-        .filter(p => p.d > startOfToday && p.d <= endOfToday && !isNaN(p.y) && p.y >= 0 && p.y < 10000)
+        .filter(p => p.d > startOfToday && p.d <= endOfToday && p.x >= 6 && p.x <= 23 && !isNaN(p.y) && p.y >= 0 && p.y < 10000)
         .sort((a, b) => a.x - b.x);
       const pingPts = pingArr
         .map(toHourPt)
-        .filter(p => p.d > startOfToday && p.d <= endOfToday && !isNaN(p.y) && p.y >= 0 && p.y < 5000)
+        .filter(p => p.d > startOfToday && p.d <= endOfToday && p.x >= 6 && p.x <= 23 && !isNaN(p.y) && p.y >= 0 && p.y < 5000)
         .sort((a, b) => a.x - b.x);
 
       const fmtHour = v => {
@@ -411,8 +411,8 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
           },
           scales: {
             x: {
-              type: 'linear', min: 0, max: 24,
-              ticks: { color: '#64748b', stepSize: 4, font: { size: 10 }, callback: v => `${String(v).padStart(2, '0')}:00` },
+              type: 'linear', min: 6, max: 23,
+              ticks: { color: '#64748b', stepSize: 2, font: { size: 10 }, callback: v => `${String(v).padStart(2, '0')}:00` },
               grid: { display: false }
             },
             y: { position: 'left', beginAtZero: true, ticks: { color: '#10b981', maxTicksLimit: 5, font: { size: 10 }, padding: 2 }, grid: { color: 'rgba(148,163,184,0.1)' } },
