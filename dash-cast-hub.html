@@ -2,116 +2,165 @@
 <html lang="nl" data-theme="dark">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>HASS Cast Hub — Energiestroom</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/common.css">
-<link rel="stylesheet" href="css/dash-energy.css">
+<title>HASS Cast Hub — Energie 2x2</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
 <style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
-    height: 100vh;
+    height: 100dvh;
+    max-height: 100vh;
     width: 100vw;
-    margin: 0;
-    padding: 0;
     overflow: hidden;
-    background: #070b12 !important;
+    background: #070b12;
+    color: #f1f5f9;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  .hub-grid {
+    height: 100dvh;
+    max-height: 100vh;
+    width: 100vw;
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 14px;
+  }
+  .hub-cell {
+    background: transparent;
+    border: 4px solid #1e293b;
+    border-radius: 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 10px 14px;
+    gap: 6px;
+    min-width: 0;
+    min-height: 0;
+  }
+  .hub-cell.b-ok { border-color: #10b981; }
+  .hub-cell.b-warn { border-color: #f59e0b; }
+  .hub-cell.b-alert { border-color: #ef4444; }
+  .hub-ico {
+    font-size: clamp(2rem, 6.5vh, 3.4rem);
+    line-height: 1;
+  }
+  .hub-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(2.1rem, 8.5vh, 4.2rem);
+    font-weight: 800;
+    line-height: 1.05;
+    white-space: nowrap;
     color: #f1f5f9;
   }
-  .hub-wrap {
-    height: 100vh;
-    width: 100vw;
-    padding: 12px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  .hub-sub {
+    font-size: clamp(1rem, 3.2vh, 1.55rem);
+    font-weight: 700;
+    color: #94a3b8;
+    white-space: nowrap;
   }
-  .hub-flow {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .hub-flow svg {
-    width: 100%;
-    height: 100%;
-  }
-  .hub-flow .node-label { font-size: 14px; font-weight: 700; }
-  .hub-flow .node-val { font-size: 24px; font-weight: 800; }
-  .hub-flow .node-sub { font-size: 12px; font-weight: 600; }
 </style>
 </head>
 <body>
-<main class="hub-wrap">
-  <div class="hub-flow">
-    <svg viewBox="0 0 560 340" preserveAspectRatio="xMidYMid meet">
-      <path class="flow-line" d="M 280 96 L 280 128" />
-      <path class="flow-line" d="M 154 173 L 205 173" />
-      <path class="flow-line" d="M 355 173 L 406 173" />
-      <path class="flow-line" d="M 280 218 L 280 250" />
+<main class="hub-grid">
+  <section class="hub-cell" id="cell-solar">
+    <div class="hub-ico">☀️</div>
+    <div class="hub-val" id="val-solar">— W</div>
+    <div class="hub-sub" id="sub-solar">Vandaag: — kWh</div>
+  </section>
 
-      <path id="line-solar" class="flow-active" stroke="var(--solar)" d="M 280 96 L 280 128" />
-      <path id="line-grid" class="flow-active" stroke="var(--grid-in)" d="M 154 173 L 205 173" />
-      <path id="line-batt" class="flow-active" stroke="var(--battery)" d="M 355 173 L 406 173" />
+  <section class="hub-cell" id="cell-grid">
+    <div class="hub-ico">⚡</div>
+    <div class="hub-val" id="val-grid">— W</div>
+    <div class="hub-sub" id="sub-grid">Tarief: —</div>
+  </section>
 
-      <g transform="translate(195, 6)">
-        <rect class="node-box" width="170" height="90" stroke="var(--solar)" />
-        <text class="node-label" x="85" y="25">☀️ Zonnepanelen</text>
-        <text class="node-val c-solar" id="svg-solar-w" x="85" y="55">— W</text>
-        <text class="node-sub" id="svg-solar-today" x="85" y="77">Vandaag: — kWh</text>
-      </g>
+  <section class="hub-cell" id="cell-home">
+    <div class="hub-ico">🏠</div>
+    <div class="hub-val" id="val-home">— W</div>
+    <div class="hub-sub" id="sub-home">Autonomie: —%</div>
+  </section>
 
-      <g transform="translate(8, 128)">
-        <rect class="node-box" width="146" height="90" stroke="var(--grid-in)" id="box-grid" />
-        <text class="node-label" id="svg-grid-label" x="73" y="25">⚡ Stroomnet</text>
-        <text class="node-val" id="svg-grid-w" x="73" y="55">— W</text>
-        <text class="node-sub" id="svg-grid-tariff" x="73" y="77">Tarief: —</text>
-      </g>
-
-      <g transform="translate(205, 128)">
-        <rect class="node-box" width="150" height="90" stroke="var(--home)" />
-        <text class="node-label" x="75" y="25">🏠 Huis</text>
-        <text class="node-val c-home" id="svg-home-w" x="75" y="55">— W</text>
-        <text class="node-sub" id="svg-auto-idx" x="75" y="77">Autonomie: —%</text>
-      </g>
-
-      <g transform="translate(406, 128)">
-        <rect class="node-box" width="146" height="90" stroke="var(--battery)" />
-        <text class="node-label" x="73" y="25">🔋 Batterij</text>
-        <text class="node-val c-battery" id="svg-batt-soc" x="73" y="55">— %</text>
-        <text class="node-sub" id="svg-batt-w" x="73" y="77">— W</text>
-      </g>
-
-      <g transform="translate(175, 250)">
-        <rect class="node-box" width="210" height="78" stroke="var(--border)" />
-        <text class="node-label" x="105" y="26">📊 Maandpiek</text>
-        <text class="node-val" id="svg-peak-kw" x="105" y="58">— kW</text>
-      </g>
-    </svg>
-  </div>
+  <section class="hub-cell" id="cell-batt">
+    <div class="hub-ico">🔋</div>
+    <div class="hub-val" id="val-batt">— %</div>
+    <div class="hub-sub" id="sub-batt">— W</div>
+  </section>
 </main>
 
-<div style="display:none;" aria-hidden="true">
-  <button id="theme-toggle"></button>
-  <button id="token-reset-btn"></button>
-  <button id="token-save-btn"></button>
-  <input id="token-input">
-  <div id="token-error"></div>
-  <div id="token-modal"></div>
-  <span id="clock"></span>
-  <span id="conn-pill"></span>
-  <span id="conn-dot"></span>
-  <span id="status-sub"></span>
-  <div id="batt-bar"></div>
-</div>
-
 <script>
-  (function () {
-    const t = new URLSearchParams(window.location.search).get('token');
-    if (t) localStorage.setItem('hass_manual_token', t);
-  })();
+  const HA_URL = window.location.origin.startsWith('http') && window.location.hostname !== '' && window.location.hostname !== 'localhost'
+    ? window.location.origin : 'http://192.168.0.220:8123';
+  const urlToken = new URLSearchParams(window.location.search).get('token');
+  if (urlToken) localStorage.setItem('hass_manual_token', urlToken);
+
+  function getToken() {
+    const m = localStorage.getItem('hass_manual_token');
+    if (m) return m;
+    try {
+      const raw = localStorage.getItem('hassTokens') || (window.parent && window.parent.localStorage && window.parent.localStorage.getItem('hassTokens'));
+      if (raw) return JSON.parse(raw)?.access_token || null;
+    } catch (e) {}
+    return null;
+  }
+
+  let authPaused = false;
+  async function refresh() {
+    if (authPaused) return;
+    const token = getToken();
+    if (!token) return;
+    try {
+      const res = await fetch(`${HA_URL}/api/states`, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.status === 401 || res.status === 403) {
+        authPaused = true;
+        localStorage.removeItem('hass_manual_token');
+        return;
+      }
+      if (!res.ok) return;
+      const list = await res.json();
+      const map = {};
+      list.forEach(x => { if (x && x.entity_id) map[x.entity_id] = x; });
+      const get = id => map[id]?.state ?? null;
+
+      // 1. Zonnepanelen
+      const solarW = parseFloat(get('sensor.zonneenergie_productie_nu')) || 0;
+      const solarToday = parseFloat(get('sensor.energy_production_today'));
+      document.getElementById('val-solar').textContent = `${Math.round(solarW)} W`;
+      document.getElementById('sub-solar').textContent = `Vandaag: ${isNaN(solarToday) ? '—' : solarToday.toFixed(1)} kWh`;
+      document.getElementById('cell-solar').className = `hub-cell ${solarW > 0 ? 'b-ok' : ''}`;
+
+      // 2. Afname net / Injectie
+      const gridNetW = parseFloat(get('sensor.p1_meter_power')) || 0;
+      const tariff = get('sensor.p1_meter_tariff') ?? '—';
+      document.getElementById('val-grid').textContent = `${Math.round(gridNetW)} W`;
+      document.getElementById('sub-grid').textContent = `Tarief: ${tariff}`;
+      const gridCls = gridNetW <= 0 ? 'b-ok' : (gridNetW <= 1500 ? 'b-warn' : 'b-alert');
+      document.getElementById('cell-grid').className = `hub-cell ${gridCls}`;
+
+      // 3. Verbruik & Autonomie
+      const homeW = parseFloat(get('sensor.huisverbruik_totaal')) || 0;
+      const autoIdx = parseFloat(get('sensor.energie_autonomie_index'));
+      document.getElementById('val-home').textContent = `${Math.round(homeW)} W`;
+      document.getElementById('sub-home').textContent = `Autonomie: ${isNaN(autoIdx) ? '—' : Math.round(autoIdx)}%`;
+      const homeCls = !isNaN(autoIdx) ? (autoIdx >= 80 ? 'b-ok' : (autoIdx >= 50 ? 'b-warn' : 'b-alert')) : '';
+      document.getElementById('cell-home').className = `hub-cell ${homeCls}`;
+
+      // 4. Batterij
+      const battSoc = parseFloat(get('sensor.batterij_soc'));
+      const battW = parseFloat(get('sensor.batterij_vermogen')) || 0;
+      document.getElementById('val-batt').textContent = `${isNaN(battSoc) ? '—' : Math.round(battSoc)} %`;
+      document.getElementById('sub-batt').textContent = `${Math.round(battW)} W`;
+      const battCls = !isNaN(battSoc) ? (battSoc > 80 ? 'b-ok' : (battSoc >= 50 ? 'b-warn' : 'b-alert')) : '';
+      document.getElementById('cell-batt').className = `hub-cell ${battCls}`;
+    } catch (e) {}
+  }
+
+  refresh();
+  setInterval(refresh, 3000);
 </script>
-<script src="js/common.js"></script>
-<script src="js/dash-energy.js"></script>
 </body>
 </html>
