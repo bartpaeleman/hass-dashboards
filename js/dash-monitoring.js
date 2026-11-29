@@ -127,8 +127,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       // Netwerk
       const inet = get('binary_sensor.internet_verbinding') === 'on';
       const inetEl = document.getElementById('inet-stat');
-      inetEl.textContent = inet ? 'Online' : 'Offline';
-      inetEl.className = inet ? 'ok' : 'alert';
+      if (inetEl) { inetEl.textContent = inet ? 'Online' : 'Offline'; inetEl.className = inet ? 'ok' : 'alert'; }
       const iperf = map['sensor.iperf3_speedtest'];
       const downVal = iperf?.attributes?.download_mbps ?? get('sensor.iperf3_download');
       const upVal = iperf?.attributes?.upload_mbps ?? get('sensor.iperf3_upload');
@@ -239,11 +238,11 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       const n2NicEl = document.getElementById('nas2-nic');
       if (n2NicEl) n2NicEl.textContent = `0:${n2Nic0} • 1:${n2Nic1}`;
 
-      const setSectionBadge = (id, level) => {
+      const setSectionBadge = (id, level, okText = 'ALLES OK') => {
         const el = document.getElementById(id);
         if (!el) return;
         const bg = level === 'alert' ? '#ef4444' : (level === 'warn' ? '#f59e0b' : '#10b981');
-        const txt = level === 'ok' ? 'ALLES OK' : 'ALARM';
+        const txt = level === 'ok' ? okText : 'ALARM';
         el.innerHTML = `<span style="background:${bg};color:#fff;padding:2px 8px;border-radius:999px;font-weight:700;font-size:0.72rem;">${txt}</span>`;
       };
 
@@ -255,10 +254,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       const nasLevel = nasClasses.some(c => c.includes('alert')) ? 'alert' : (nasClasses.some(c => c.includes('warn')) ? 'warn' : 'ok');
       setSectionBadge('nas-status-badge', nasLevel);
 
-      setSectionBadge('net-status-badge', (!inet || !routerOn) ? 'alert' : 'ok');
-
-      const nasSumEl = document.getElementById('nas-summary');
-      if (nasSumEl) nasSumEl.textContent = `NAS1: ${n1Temp.txt} (${n1Cpu.txt} CPU) • NAS2: ${n2St} (${n2Temp.txt}) ▾`;
+      setSectionBadge('net-status-badge', (!inet || !routerOn) ? 'alert' : 'ok', 'ONLINE');
 
       // Alle apparaat-batterijen verzamelen (exclusief thuisbatterij/housekeeper/solar/ipad)
       const excludeWords = ['adj0b1302u', 'ha_housekeeper', 'housekeeper', 'solar', 'ipad', 'iphone', '63p15', 'thuisbatterij', 'batterij_vermogen', 'batterij_stroom', 'batterij_spanning', 'batterij_soc', 'mobby'];
