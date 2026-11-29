@@ -135,9 +135,10 @@
 
       // 2. Afname net / Injectie
       const gridNetW = parseFloat(get('sensor.p1_meter_power')) || 0;
-      const tariff = get('sensor.p1_meter_tariff') ?? '—';
+      const tariffRaw = String(get('sensor.p1_meter_tariff') ?? '').trim();
+      const tariffTxt = tariffRaw === '1' ? 'Piekuren tarief' : (tariffRaw === '2' ? 'Daluren tarief' : '');
       document.getElementById('val-grid').textContent = `${Math.round(gridNetW)} W`;
-      document.getElementById('sub-grid').textContent = `Tarief: ${tariff}`;
+      document.getElementById('sub-grid').textContent = tariffTxt;
       const gridCls = gridNetW <= 0 ? 'b-ok' : (gridNetW <= 1500 ? 'b-warn' : 'b-alert');
       document.getElementById('cell-grid').className = `hub-cell ${gridCls}`;
 
