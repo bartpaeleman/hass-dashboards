@@ -298,9 +298,9 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       const gasCostRate = parseFloat(get('input_number.gas_kost_gemiddeld') || 0);
       const injCostRate = parseFloat(get('input_number.elektriciteit_injectie_gemiddeld') || 0);
 
-      document.getElementById('en-elec-cost').textContent = `(€ ${(elecToday * elecCostRate).toFixed(2)})`;
-      document.getElementById('en-gas-cost').textContent = `(€ ${(gasToday * gasCostRate).toFixed(2)})`;
-      document.getElementById('en-inj-cost').textContent = `(€ ${(injToday * injCostRate).toFixed(2)})`;
+      document.getElementById('en-elec-cost').textContent = `(€ ${(elecToday * elecCostRate).toFixed(1)})`;
+      document.getElementById('en-gas-cost').textContent = `(€ ${(gasToday * gasCostRate).toFixed(1)})`;
+      document.getElementById('en-inj-cost').textContent = `(€ ${(injToday * injCostRate).toFixed(1)})`;
 
       const hubState = get('media_player.hub_max') || 'off';
       const hubActive = !['off', 'unavailable', 'unknown', 'standby'].includes(hubState);
