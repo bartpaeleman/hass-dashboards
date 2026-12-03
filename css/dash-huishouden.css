@@ -116,7 +116,7 @@
   .tile-label { font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; }
   .tile-val { font-family: 'JetBrains Mono', monospace; font-size: 1.05rem; font-weight: 700; }
   .tile-sub { font-size: 0.72rem; color: var(--dim); margin-top: 2px; }
-  .tile-cost { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-top: 3px; }
+  .tile-cost { font-family: 'JetBrains Mono', monospace; font-size: 0.92rem; font-weight: 700; color: var(--warn); margin-top: 4px; }
 
   .c-ok { border-color: rgba(16,185,129,0.5) !important; background: rgba(16,185,129,0.12) !important; }
   .c-warn { border-color: rgba(245,158,11,0.5) !important; background: rgba(245,158,11,0.12) !important; }
