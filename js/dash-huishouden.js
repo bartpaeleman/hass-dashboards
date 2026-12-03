@@ -295,7 +295,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       document.getElementById('en-inj').textContent = injToday.toFixed(2);
 
       const elecCostRate = parseFloat(get('input_number.elektriciteit_kost_gemiddeld') || 0);
-      const gasCostRate = parseFloat(get('input_number.gas_tarief_gemiddeld') || 0);
+      const gasCostRate = parseFloat(get('input_number.gas_kost_gemiddeld') || 0);
       const injCostRate = parseFloat(get('input_number.elektriciteit_injectie_gemiddeld') || 0);
 
       document.getElementById('en-elec-cost').textContent = `(€ ${(elecToday * elecCostRate).toFixed(2)})`;
