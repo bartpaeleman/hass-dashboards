@@ -286,9 +286,21 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       document.getElementById('el-batt-soc').textContent = `${Math.round(parseFloat(get('sensor.adj0b1302u_state_of_charge')) || 0)}%`;
       document.getElementById('el-batt-stat').textContent = get('sensor.batterij_status') || '—';
 
-      document.getElementById('en-elec').textContent = parseFloat(get('sensor.electriciteit_vandaag') || 0).toFixed(2);
-      document.getElementById('en-gas').textContent = parseFloat(get('sensor.gasverbruik_vandaag') || 0).toFixed(2);
-      document.getElementById('en-inj').textContent = parseFloat(get('sensor.injectie_vandaag') || 0).toFixed(2);
+      const elecToday = parseFloat(get('sensor.electriciteit_vandaag') || 0);
+      const gasToday = parseFloat(get('sensor.gasverbruik_vandaag') || 0);
+      const injToday = parseFloat(get('sensor.injectie_vandaag') || 0);
+
+      document.getElementById('en-elec').textContent = elecToday.toFixed(2);
+      document.getElementById('en-gas').textContent = gasToday.toFixed(2);
+      document.getElementById('en-inj').textContent = injToday.toFixed(2);
+
+      const elecCostRate = parseFloat(get('input_number.elektriciteit_kost_gemiddeld') || 0);
+      const gasCostRate = parseFloat(get('input_number.gas_tarief_gemiddeld') || 0);
+      const injCostRate = parseFloat(get('input_number.elektriciteit_injectie_gemiddeld') || 0);
+
+      document.getElementById('en-elec-cost').textContent = `(€ ${(elecToday * elecCostRate).toFixed(2)})`;
+      document.getElementById('en-gas-cost').textContent = `(€ ${(gasToday * gasCostRate).toFixed(2)})`;
+      document.getElementById('en-inj-cost').textContent = `(€ ${(injToday * injCostRate).toFixed(2)})`;
 
       const hubState = get('media_player.hub_max') || 'off';
       const hubActive = !['off', 'unavailable', 'unknown', 'standby'].includes(hubState);
