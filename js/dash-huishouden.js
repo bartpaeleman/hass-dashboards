@@ -197,7 +197,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       const accu = parseFloat(get('sensor.roomba_accu')) || 0;
       const accuCls = accu < 30 ? 'c-alert' : (accu < 90 ? 'c-warn' : 'c-ok');
       const rStShortEl = document.getElementById('roomba-st-short');
-      rStShortEl.textContent = accu >= 90 ? 'Klaar' : rStatus;
+      rStShortEl.textContent = accu > 89 ? 'Klaar' : rStatus;
       const rStTile = rStShortEl.closest('.tile');
       if (rStTile) rStTile.className = `tile tile-sm ${accuCls}`;
       document.getElementById('roomba-accu').textContent = `${Math.round(accu)}%`;
@@ -217,7 +217,8 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       document.getElementById('mobby-batt').textContent = `${Math.round(mBatt)}%`;
       document.getElementById('mobby-batt-tile').className = `tile tile-sm ${mBattCls}`;
       const mChargeRaw = get('sensor.mobby_charging_status') || '';
-      const mCharge = mChargeRaw.toLowerCase().replace(/_/g, ' ') === 'charging completed' ? 'Klaar' : nlVac(mChargeRaw);
+      const mChargeNorm = mChargeRaw.toLowerCase().replace(/_/g, ' ').trim();
+      const mCharge = (mChargeNorm === 'charging complete' || mChargeNorm === 'charging completed') ? 'Klaar' : nlVac(mChargeRaw);
       const mChargeEl = document.getElementById('mobby-charge');
       mChargeEl.textContent = mCharge;
       const mChargeTile = mChargeEl.closest('.tile');

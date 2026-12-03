@@ -225,9 +225,14 @@
       setText('val-gas-today', `${num(get('sensor.gasverbruik_vandaag'), 2) ?? '—'} m³`);
       setText('val-co2', `${num(get('sensor.electricity_maps_co2_intensiteit'), 0) ?? '—'}`);
 
-      setText('cost-elec', `€ ${num(get('sensor.p1_meter_energy_import_cost'), 2) ?? '—'}`);
-      setText('cost-inj', `€ ${num(get('sensor.p1_meter_energy_export_compensation'), 2) ?? '—'}`);
-      setText('cost-gas', `€ ${num(get('sensor.gas_meter_gas_cost'), 2) ?? '—'}`);
+      const calcTotalCost = (usageId, unitPriceId) => {
+        const u = parseFloat(get(usageId));
+        const p = parseFloat(get(unitPriceId));
+        return (!isNaN(u) && !isNaN(p)) ? (u * p).toFixed(2) : '—';
+      };
+      setText('cost-elec', `€ ${calcTotalCost('sensor.electriciteit_vandaag', 'sensor.p1_meter_energy_import_cost')}`);
+      setText('cost-inj', `€ ${calcTotalCost('sensor.injectie_vandaag', 'sensor.p1_meter_energy_export_compensation')}`);
+      setText('cost-gas', `€ ${calcTotalCost('sensor.gasverbruik_vandaag', 'sensor.gas_meter_gas_cost')}`);
 
       // SVG Animaties
       const lineSolar = document.getElementById('line-solar');

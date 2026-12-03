@@ -5,8 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>HASS Alarmen</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/common.css">
-<link rel="stylesheet" href="css/dash-alerting.css?v=2">
+<script>
+  (function () {
+    var v = Date.now();
+    ['css/common.css', 'css/dash-alerting.css'].forEach(function (href) {
+      var l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = href + '?v=' + v;
+      document.head.appendChild(l);
+    });
+  })();
+</script>
 </head>
 <body>
 <header>

@@ -50,7 +50,7 @@
   flex-shrink: 0;
 }
 .collapse-toggle::after {
-  content: '▾';
+  content: '\25BE';
   font-size: 1.05rem;
   font-weight: 700;
   line-height: 1;
@@ -60,10 +60,23 @@
   margin-bottom: 0 !important;
 }
 .card.collapsed .collapse-toggle::after {
-  content: '▸';
+  content: '\25B8';
 }
 .card.collapsed > :not(.card-title):not(.card-head) {
   display: none !important;
+}
+
+/* Groene pilvormige badges: donkere tekst in dark mode, witte tekst in light mode */
+.btn-tile.on-ok .btn-badge,
+.sensor-card.ok .sensor-pill,
+.pill-ok {
+  background: var(--ok);
+  color: #04130d !important;
+}
+html[data-theme="light"] .btn-tile.on-ok .btn-badge,
+html[data-theme="light"] .sensor-card.ok .sensor-pill,
+html[data-theme="light"] .pill-ok {
+  color: #fff !important;
 }
 
 /* ── Smartphone leesbaarheid (~1.3x) ── */

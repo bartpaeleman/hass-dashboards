@@ -6,8 +6,17 @@
 <title>HASS Monitoring</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-<link rel="stylesheet" href="css/common.css">
-<link rel="stylesheet" href="css/dash-monitoring.css">
+<script>
+  (function () {
+    var v = Date.now();
+    ['css/common.css', 'css/dash-monitoring.css'].forEach(function (href) {
+      var l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = href + '?v=' + v;
+      document.head.appendChild(l);
+    });
+  })();
+</script>
 </head>
 <body>
 <header>
@@ -41,10 +50,10 @@
         <div class="kpi-box"><div class="kpi-label">CPU Gebruik</div><div class="kpi-val" id="sys-cpu">—%</div></div>
         <div class="kpi-box"><div class="kpi-label">Geheugen</div><div class="kpi-val" id="sys-ram">—%</div></div>
         <div class="kpi-box"><div class="kpi-label">HASS Versie</div><div class="kpi-val" id="ver-hass">—</div></div>
-        <div class="kpi-box"><div class="kpi-label">HomeNAS Update</div><div class="kpi-val" id="ver-nas">—</div></div>
+        <div class="kpi-box"><div class="kpi-label">Plex Update</div><div class="kpi-val" id="ver-nas">—</div></div>
         <div class="kpi-box"><div class="kpi-label">Back-up Status</div><div class="kpi-val" id="bak-state">—</div></div>
         <div class="kpi-box"><div class="kpi-label">Laatste Back-up</div><div class="kpi-val" id="bak-last">—</div></div>
-        <div class="kpi-box"><div class="kpi-label">Plex</div><div class="kpi-val" id="plex-streams" style="font-size:clamp(0.75rem,2.2vw,0.95rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">—</div></div>
+        <div class="kpi-box"><div class="kpi-label">Plex Streams</div><div class="kpi-val" id="plex-streams" style="font-size:clamp(0.75rem,2.2vw,0.95rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">—</div></div>
         <div class="kpi-box" id="ver-web-box"><div class="kpi-label">HASS Web</div><div class="kpi-val" id="ver-web">—</div></div>
       </div>
     </details>
@@ -63,26 +72,28 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;margin-top:12px;">
         <div class="kpi-box" style="padding:12px;">
           <div class="kpi-label" style="margin-bottom:8px;font-weight:700;color:var(--text);">NAS 1 (Bureau)</div>
-          <div class="kpi-row-4" style="grid-template-columns:repeat(3,1fr);gap:8px;">
+          <div class="kpi-row-4" style="grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:8px;">
             <div class="kpi-box"><div class="kpi-label">Temp</div><div class="kpi-val" id="nas1-temp">—°C</div></div>
             <div class="kpi-box"><div class="kpi-label">CPU</div><div class="kpi-val" id="nas1-cpu">—%</div></div>
             <div class="kpi-box"><div class="kpi-label">RAM</div><div class="kpi-val" id="nas1-ram">—%</div></div>
             <div class="kpi-box"><div class="kpi-label">DataVol1</div><div class="kpi-val" id="nas1-vol1">—%</div></div>
             <div class="kpi-box"><div class="kpi-label">SSDVol1</div><div class="kpi-val" id="nas1-vol2">—%</div></div>
-            <div class="kpi-box"><div class="kpi-label">NICs</div><div class="kpi-val" id="nas1-nic" style="font-size:0.78rem;">—</div></div>
+            <div class="kpi-box" style="grid-column:1 / -1;"><div class="kpi-label">NICs</div><div class="kpi-val" id="nas1-nic" style="font-size:0.82rem;line-height:1.35;">—</div></div>
           </div>
+          <div id="nas1-updates-alert" style="display:none;margin-top:10px;"></div>
         </div>
         <div class="kpi-box" style="padding:12px;">
           <div class="kpi-label" style="margin-bottom:8px;font-weight:700;color:var(--text);display:flex;justify-content:space-between;">
             <span>NAS 2 (Bureau)</span><span id="nas2-status" class="ok">—</span>
           </div>
-          <div class="kpi-row-4" style="grid-template-columns:repeat(3,1fr);gap:8px;">
+          <div class="kpi-row-4" style="grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:8px;">
             <div class="kpi-box"><div class="kpi-label">Temp</div><div class="kpi-val" id="nas2-temp">—°C</div></div>
             <div class="kpi-box"><div class="kpi-label">CPU</div><div class="kpi-val" id="nas2-cpu">—%</div></div>
             <div class="kpi-box"><div class="kpi-label">RAM</div><div class="kpi-val" id="nas2-ram">—%</div></div>
             <div class="kpi-box"><div class="kpi-label">Volume 1</div><div class="kpi-val" id="nas2-vol1">—%</div></div>
-            <div class="kpi-box" style="grid-column:span 2;"><div class="kpi-label">NICs</div><div class="kpi-val" id="nas2-nic" style="font-size:0.78rem;">—</div></div>
+            <div class="kpi-box" style="grid-column:1 / -1;"><div class="kpi-label">NICs</div><div class="kpi-val" id="nas2-nic" style="font-size:0.82rem;line-height:1.35;">—</div></div>
           </div>
+          <div id="nas2-updates-alert" style="display:none;margin-top:10px;"></div>
         </div>
       </div>
     </details>
@@ -124,7 +135,7 @@
         </span>
       </summary>
       <div class="urgent-banner" id="urgent-banner"></div>
-      <div class="batt-grid" id="batt-grid"></div>
+      <div class="batt-groups" id="batt-grid"></div>
     </details>
   </section>
 </main>
@@ -139,7 +150,16 @@
   </div>
 </div>
 
-<script src="js/common.js"></script>
-<script src="js/dash-monitoring.js"></script>
+<script>
+  (function () {
+    var v = Date.now();
+    ['js/common.js', 'js/dash-monitoring.js'].forEach(function (src) {
+      var s = document.createElement('script');
+      s.src = src + '?v=' + v;
+      s.async = false;
+      document.body.appendChild(s);
+    });
+  })();
+</script>
 </body>
 </html>

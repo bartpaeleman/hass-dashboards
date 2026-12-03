@@ -64,47 +64,67 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     return res.json();
   }
 
-  async function runSpeedtest() {
+  async function runNetworkTest({ btnId, entityId, loadingLabel, defaultLabel, delayMs }) {
     const token = getAuthToken();
-    const btn = document.getElementById('btn-speedtest');
+    const btn = document.getElementById(btnId);
     if (!token || !btn) return;
-    btn.textContent = '⏳ Bezig...';
+    btn.textContent = loadingLabel;
     btn.disabled = true;
+    btn.style.opacity = '0.7';
     try {
-      await fetch(`${HA_URL}/api/services/homeassistant/update_entity`, {
+      const res = await fetch(`${HA_URL}/api/services/homeassistant/update_entity`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ entity_id: 'sensor.iperf3_speedtest' })
+        body: JSON.stringify({ entity_id: entityId })
       });
-    } catch (e) {}
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    } catch (e) {
+      console.error(`Network test failed for ${btnId}:`, e);
+    }
     setTimeout(() => {
-      btn.textContent = '▶ Manuele Speedtest';
+      btn.textContent = defaultLabel;
       btn.style.borderColor = '';
+      btn.style.opacity = '';
       btn.disabled = false;
       refresh();
       refreshNetChart();
-    }, 5000);
+    }, delayMs);
   }
 
-  async function runPing() {
-    const token = getAuthToken();
-    const btn = document.getElementById('btn-ping');
-    if (!token || !btn) return;
-    btn.textContent = '⏳ Ping...';
-    btn.disabled = true;
+  function runSpeedtest() {
+    return runNetworkTest({
+      btnId: 'btn-speedtest',
+      entityId: 'sensor.iperf3_speedtest',
+      loadingLabel: '⏳ Bezig...',
+      defaultLabel: '▶ Manuele Speedtest',
+      delayMs: 8000
+    });
+  }
+
+  function runPing() {
+    return runNetworkTest({
+      btnId: 'btn-ping',
+      entityId: ['sensor.internet_ping_raw', 'sensor.iperf3_ping'],
+      loadingLabel: '⏳ Ping...',
+      defaultLabel: '📡 Manuele Ping',
+      delayMs: 2500
+    });
+  }
+
+  async function refreshQnapUpdates() {
+    const btn = document.getElementById('btn-qnap-refresh');
+    if (btn) { btn.textContent = '⏳ Herladen...'; btn.disabled = true; }
     try {
-      await fetch(`${HA_URL}/api/services/homeassistant/update_entity`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ entity_id: 'sensor.internet_ping_raw' })
-      });
-    } catch (e) {}
-    setTimeout(() => {
-      btn.textContent = '📡 Manuele Ping';
-      btn.disabled = false;
-      refresh();
-      refreshNetChart();
-    }, 2500);
+      await refresh();
+    } finally {
+      const b = document.getElementById('btn-qnap-refresh');
+      if (b) { b.textContent = '🔄 Status herladen'; b.disabled = false; }
+    }
+  }
+
+  function setText(id, txt) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
   }
 
   async function refresh() {
@@ -121,8 +141,8 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       // Systeem
       const cpu = parseFloat(get('sensor.system_monitor_processor_use'));
       const ram = parseFloat(get('sensor.system_monitor_geheugengebruik'));
-      document.getElementById('sys-cpu').textContent = isNaN(cpu) ? '—%' : `${cpu.toFixed(0)}%`;
-      document.getElementById('sys-ram').textContent = isNaN(ram) ? '—%' : `${ram.toFixed(0)}%`;
+      setText('sys-cpu', isNaN(cpu) ? '—%' : `${cpu.toFixed(0)}%`);
+      setText('sys-ram', isNaN(ram) ? '—%' : `${ram.toFixed(0)}%`);
 
       // Netwerk
       const inet = get('binary_sensor.internet_verbinding') === 'on';
@@ -135,68 +155,78 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       const down = downVal !== null && downVal !== undefined && !isNaN(parseFloat(downVal)) ? parseFloat(downVal).toFixed(1) : '—';
       const up = upVal !== null && upVal !== undefined && !isNaN(parseFloat(upVal)) ? parseFloat(upVal).toFixed(1) : '—';
       const ping = pingVal !== null && pingVal !== undefined && !isNaN(parseFloat(pingVal)) ? parseFloat(pingVal).toFixed(1) : '—';
-      document.getElementById('net-spd').textContent = `${down} / ${up} Mbps`;
-      document.getElementById('net-ping').textContent = `${ping} ms`;
+      setText('net-spd', `${down} / ${up} Mbps`);
+      setText('net-ping', `${ping} ms`);
 
       const routerOn = get('binary_sensor.router_verbinding') === 'on';
       const rEl = document.getElementById('net-router');
-      rEl.textContent = routerOn ? 'Online' : 'Offline';
-      rEl.className = `kpi-val ${routerOn ? 'ok' : 'alert'}`;
-      document.getElementById('net-ip').textContent = get('sensor.myip') ?? '—';
+      if (rEl) {
+        rEl.textContent = routerOn ? 'Online' : 'Offline';
+        rEl.className = `kpi-val ${routerOn ? 'ok' : 'alert'}`;
+      }
+      setText('net-ip', get('sensor.myip') ?? '—');
 
       // Versies, Back-up & Plex
       const vLoc = get('sensor.versie_lokaal');
       const vDoc = get('sensor.laatste_versie_docker');
       const hassEl = document.getElementById('ver-hass');
-      if (vLoc && vDoc && vLoc === vDoc) {
-        hassEl.textContent = 'Up-to-date';
-        hassEl.className = 'kpi-val ok';
-      } else {
-        hassEl.textContent = `${vLoc ?? '—'} / ${vDoc ?? '—'}`;
-        hassEl.className = 'kpi-val warn';
+      if (hassEl) {
+        if (vLoc && vDoc && vLoc === vDoc) {
+          hassEl.textContent = 'Up-to-date';
+          hassEl.className = 'kpi-val ok';
+        } else {
+          hassEl.textContent = `${vLoc ?? '—'} / ${vDoc ?? '—'}`;
+          hassEl.className = 'kpi-val warn';
+        }
       }
       const nasUp = get('update.homenas_update') === 'on';
       const nasEl = document.getElementById('ver-nas');
-      nasEl.textContent = nasUp ? 'Update!' : 'Up-to-date';
-      nasEl.className = `kpi-val ${nasUp ? 'warn' : 'ok'}`;
+      if (nasEl) {
+        nasEl.textContent = nasUp ? 'Update!' : 'Up-to-date';
+        nasEl.className = `kpi-val ${nasUp ? 'warn' : 'ok'}`;
+      }
 
       const bakState = get('sensor.backup_backup_manager_state');
       const bakEl = document.getElementById('bak-state');
-      bakEl.textContent = bakState === 'idle' ? 'OK' : (bakState || '—');
-      bakEl.className = `kpi-val ${bakState === 'idle' ? 'ok' : ''}`;
+      if (bakEl) {
+        bakEl.textContent = bakState === 'idle' ? 'OK' : (bakState || '—');
+        bakEl.className = `kpi-val ${bakState === 'idle' ? 'ok' : ''}`;
+      }
 
       const bakLast = get('sensor.backup_last_successful_automatic_backup');
       if (bakLast && bakLast !== 'unknown' && bakLast !== 'unavailable') {
         const d = new Date(bakLast);
-        document.getElementById('bak-last').textContent = isNaN(d) ? bakLast : d.toLocaleDateString('nl-BE', { day: '2-digit', month: 'short' }) + ' ' + d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
+        setText('bak-last', isNaN(d) ? bakLast : d.toLocaleDateString('nl-BE', { day: '2-digit', month: 'short' }) + ' ' + d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }));
       } else {
-        document.getElementById('bak-last').textContent = '—';
+        setText('bak-last', '—');
       }
 
       const plexRaw = get('sensor.homenas');
       const plexCount = parseInt(plexRaw, 10);
       const streamsTxt = !isNaN(plexCount)
-        ? (plexCount === 1 ? '1 stream' : (plexCount > 1 ? `${plexCount} streams` : ''))
+        ? (plexCount === 1 ? '1 stream' : `${plexCount} streams`)
         : (plexRaw && plexRaw !== 'unavailable' && plexRaw !== 'unknown' ? plexRaw : '');
       const plexUpd = get('update.plex_media_server_update') ?? get('update.plex_update') ?? get('binary_sensor.plex_update');
       const plexUpdTxt = plexUpd === 'on' ? 'Update!' : (plexUpd === 'off' ? 'Up-to-date' : '');
-      document.getElementById('plex-streams').textContent = [streamsTxt, plexUpdTxt].filter(Boolean).join(' • ') || '—';
+      setText('plex-streams', [streamsTxt, plexUpdTxt].filter(Boolean).join(' • ') || '—');
 
       const vWeb = get('sensor.laatste_versie_website');
       const verWebEl = document.getElementById('ver-web');
       const verWebBox = document.getElementById('ver-web-box');
-      if (vLoc && vWeb && vLoc === vWeb) {
-        verWebEl.textContent = `✔ ${vWeb}`;
-        verWebEl.className = 'kpi-val ok';
-        if (verWebBox) { verWebBox.style.background = 'rgba(16, 185, 129, 0.14)'; verWebBox.style.borderColor = 'rgba(16, 185, 129, 0.45)'; }
-      } else if (vWeb) {
-        verWebEl.textContent = `✖ ${vWeb}`;
-        verWebEl.className = 'kpi-val alert';
-        if (verWebBox) { verWebBox.style.background = 'rgba(239, 68, 68, 0.14)'; verWebBox.style.borderColor = 'rgba(239, 68, 68, 0.45)'; }
-      } else {
-        verWebEl.textContent = '—';
-        verWebEl.className = 'kpi-val';
-        if (verWebBox) { verWebBox.style.background = ''; verWebBox.style.borderColor = ''; }
+      if (verWebEl) {
+        if (vLoc && vWeb && vLoc === vWeb) {
+          verWebEl.textContent = `✔ ${vWeb}`;
+          verWebEl.className = 'kpi-val ok';
+          if (verWebBox) { verWebBox.style.background = 'rgba(16, 185, 129, 0.14)'; verWebBox.style.borderColor = 'rgba(16, 185, 129, 0.45)'; }
+        } else if (vWeb) {
+          verWebEl.textContent = `✖ ${vWeb}`;
+          verWebEl.className = 'kpi-val alert';
+          if (verWebBox) { verWebBox.style.background = 'rgba(239, 68, 68, 0.14)'; verWebBox.style.borderColor = 'rgba(239, 68, 68, 0.45)'; }
+        } else {
+          verWebEl.textContent = '—';
+          verWebEl.className = 'kpi-val';
+          if (verWebBox) { verWebBox.style.background = ''; verWebBox.style.borderColor = ''; }
+        }
       }
 
       // NAS 1 & NAS 2 (QNAP)
@@ -217,10 +247,32 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       const n1Vol2 = fmtNum(get('sensor.bureau_nas1_volume_used_ssdvol1'), '%', 80, 90);
       setKpi('nas1-temp', n1Temp); setKpi('nas1-cpu', n1Cpu); setKpi('nas1-ram', n1Ram);
       setKpi('nas1-vol1', n1Vol1); setKpi('nas1-vol2', n1Vol2);
-      const n1Nic0 = get('sensor.bureau_nas1_eth0_link') ?? '—';
-      const n1Nic1 = get('sensor.bureau_nas1_eth1_link') ?? '—';
-      const n1NicEl = document.getElementById('nas1-nic');
-      if (n1NicEl) n1NicEl.textContent = `0:${n1Nic0} • 1:${n1Nic1}`;
+      const fmtNasNic = (id, nic0, nic1, ip) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const states = [nic0, nic1].map(v => String(v ?? '').toLowerCase());
+        const upCount = states.filter(v => v === 'up').length;
+        const ipValid = ip && ip !== 'onbekend' && ip !== 'unknown' && ip !== 'unavailable';
+        const ipLines = ipValid ? String(ip).split(/\s*(?:,|\/|;)\s*/).filter(Boolean).join('<br>') : '';
+        const ipHtml = ipLines
+          ? `<br><span style="font-size:0.75rem;color:var(--muted);font-weight:500;">${ipLines}</span>`
+          : '';
+        if (upCount > 0) {
+          el.innerHTML = `Verbonden (${upCount} ${upCount === 1 ? 'poort' : 'poorten'})${ipHtml}`;
+          el.className = 'kpi-val ok';
+        } else if (states.some(v => v === 'down')) {
+          el.innerHTML = `Niet verbonden${ipHtml}`;
+          el.className = 'kpi-val alert';
+        } else {
+          el.innerHTML = ipLines || '—';
+          el.className = 'kpi-val';
+        }
+      };
+
+      const n1Info = map['sensor.qnap1_info'];
+      const n1Nic0 = get('sensor.bureau_nas1_eth0_link');
+      const n1Nic1 = get('sensor.bureau_nas1_eth1_link');
+      fmtNasNic('nas1-nic', n1Nic0, n1Nic1, n1Info?.attributes?.ip ?? n1Info?.state);
 
       const n2St = get('sensor.bureau_nas2_status') ?? '—';
       const n2StEl = document.getElementById('nas2-status');
@@ -233,10 +285,10 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       const n2Ram = fmtNum(get('sensor.bureau_nas2_geheugengebruik'), '%', 85, 95);
       const n2Vol1 = fmtNum(get('sensor.bureau_nas2_volume_used_volume_1'), '%', 80, 90);
       setKpi('nas2-temp', n2Temp); setKpi('nas2-cpu', n2Cpu); setKpi('nas2-ram', n2Ram); setKpi('nas2-vol1', n2Vol1);
-      const n2Nic0 = get('sensor.bureau_nas2_eth0_link') ?? '—';
-      const n2Nic1 = get('sensor.bureau_nas2_eth1_link') ?? '—';
-      const n2NicEl = document.getElementById('nas2-nic');
-      if (n2NicEl) n2NicEl.textContent = `0:${n2Nic0} • 1:${n2Nic1}`;
+      const n2Info = map['sensor.qnap2_info'];
+      const n2Nic0 = get('sensor.bureau_nas2_eth0_link');
+      const n2Nic1 = get('sensor.bureau_nas2_eth1_link');
+      fmtNasNic('nas2-nic', n2Nic0, n2Nic1, n2Info?.attributes?.ip ?? n2Info?.state);
 
       const setSectionBadge = (id, level, okText = 'ALLES OK') => {
         const el = document.getElementById(id);
@@ -250,7 +302,84 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       const sysLevel = sysClasses.some(c => c.includes('alert')) ? 'alert' : (sysClasses.some(c => c.includes('warn')) ? 'warn' : 'ok');
       setSectionBadge('sys-status-badge', sysLevel);
 
+      const renderNasUpdates = (elId, { hasData, fwUpdate, appCount, appList, installedBuild, availableBuild, dockerStopped, backupStatus, raid }) => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        if (!hasData) {
+          el.style.display = 'none';
+          el.innerHTML = '';
+          return;
+        }
+        const hasRaidErr = raid && raid !== 'OK';
+        const hasBackupErr = backupStatus && backupStatus !== 'OK';
+        const hasDockerErr = dockerStopped && dockerStopped !== 'Geen';
+        if (fwUpdate || appCount > 0 || hasRaidErr || hasBackupErr || hasDockerErr) {
+          const isCrit = fwUpdate || hasRaidErr || hasBackupErr;
+          const border = isCrit ? 'rgba(239,68,68,0.6)' : 'rgba(245,158,11,0.55)';
+          const bg = isCrit ? 'rgba(239,68,68,0.12)' : 'rgba(245,158,11,0.12)';
+          const titleColor = isCrit ? 'var(--alert)' : 'var(--warn)';
+          const parts = [];
+          if (fwUpdate) {
+            const buildInfo = (installedBuild && availableBuild && installedBuild !== availableBuild) ? ` (build ${installedBuild} → ${availableBuild})` : '';
+            parts.push(`<div style="font-weight:700;color:${titleColor};">⚠️ QNAP Firmware update beschikbaar${buildInfo}</div>`);
+          }
+          if (appCount > 0) {
+            const itemsHtml = appList.length
+              ? `<ul style="margin:4px 0 0 18px;padding:0;line-height:1.45;">${appList.map(a => `<li>${a}</li>`).join('')}</ul>`
+              : '';
+            parts.push(`<div style="font-weight:700;color:${fwUpdate ? 'var(--text)' : titleColor};margin-top:${fwUpdate ? '6px' : '0'};">📦 ${appCount} QNAP app-update${appCount === 1 ? '' : 's'} beschikbaar:</div>${itemsHtml}`);
+          }
+          if (hasRaidErr) parts.push(`<div style="font-weight:700;color:var(--alert);margin-top:4px;">💾 RAID: ${raid}</div>`);
+          if (hasBackupErr) parts.push(`<div style="font-weight:700;color:var(--alert);margin-top:4px;">☁️ Backup: ${backupStatus}</div>`);
+          if (hasDockerErr) parts.push(`<div style="font-weight:700;color:var(--warn);margin-top:4px;">🐳 Gestopte Docker: ${dockerStopped}</div>`);
+          if (elId === 'nas1-updates-alert' && (fwUpdate || appCount > 0)) {
+            parts.push(`<div style="margin-top:8px;"><button type="button" class="theme-btn" id="btn-qnap-refresh" onclick="refreshQnapUpdates()">🔄 Status herladen</button></div>`);
+          }
+          el.style.cssText = `display:block;margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid ${border};background:${bg};font-size:0.8rem;`;
+          el.innerHTML = parts.join('');
+        } else {
+          el.style.cssText = 'display:block;margin-top:10px;padding:8px 12px;border-radius:10px;border:1px solid rgba(16,185,129,0.45);background:rgba(16,185,129,0.12);font-size:0.8rem;font-weight:600;color:var(--ok);';
+          el.innerHTML = '✅ Firmware en apps up-to-date';
+        }
+      };
+
+      const qnapAppsEnt = map['sensor.qnap_app_updates'];
+      const qnapAppCount = parseInt(qnapAppsEnt?.state, 10) || 0;
+      const qnapAppsRaw = qnapAppsEnt?.attributes?.apps;
+      const qnapAppList = (qnapAppsRaw && qnapAppsRaw !== 'Geen')
+        ? String(qnapAppsRaw).split(',').map(s => s.trim()).filter(Boolean)
+        : [];
+      const qnapFwUpdate = get('binary_sensor.qnap_firmware_update') === 'on';
+      renderNasUpdates('nas1-updates-alert', {
+        hasData: Boolean(qnapAppsEnt || map['binary_sensor.qnap_firmware_update']),
+        fwUpdate: qnapFwUpdate,
+        appCount: qnapAppCount,
+        appList: qnapAppList,
+        installedBuild: qnapAppsEnt?.attributes?.installed_build,
+        availableBuild: qnapAppsEnt?.attributes?.available_build,
+        dockerStopped: n1Info?.attributes?.docker_stopped,
+        backupStatus: n1Info?.attributes?.backup_status,
+        raid: n1Info?.attributes?.raid
+      });
+
+      const n2FwRaw = String(n2Info?.attributes?.fw_update ?? '').toUpperCase();
+      const n2AppCount = parseInt(n2Info?.attributes?.app_count, 10);
+      const n2AppsRaw = n2Info?.attributes?.apps;
+      const n2AppList = (n2AppsRaw && n2AppsRaw !== 'Geen')
+        ? String(n2AppsRaw).split(',').map(s => s.trim()).filter(Boolean)
+        : [];
+      const n2HasUpdateData = Boolean(n2Info && (n2FwRaw === 'ON' || n2FwRaw === 'OFF' || !isNaN(n2AppCount)));
+      renderNasUpdates('nas2-updates-alert', {
+        hasData: n2HasUpdateData,
+        fwUpdate: n2FwRaw === 'ON',
+        appCount: isNaN(n2AppCount) ? 0 : n2AppCount,
+        appList: n2AppList,
+        raid: n2Info?.attributes?.raid
+      });
+
       const nasClasses = [n1Temp.cls, n1Cpu.cls, n1Ram.cls, n1Vol1.cls, n1Vol2.cls, n2Temp.cls, n2Cpu.cls, n2Ram.cls, n2Vol1.cls];
+      if (qnapFwUpdate) nasClasses.push('alert');
+      else if (qnapAppCount > 0) nasClasses.push('warn');
       const nasLevel = nasClasses.some(c => c.includes('alert')) ? 'alert' : (nasClasses.some(c => c.includes('warn')) ? 'warn' : 'ok');
       setSectionBadge('nas-status-badge', nasLevel);
 
@@ -306,16 +435,8 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
         `<span style="background:#10b981;color:#fff;padding:2px 8px;border-radius:999px;font-weight:700;font-size:0.78rem;" title="OK (groen)">${greenCount}</span>` +
         `</span>`;
 
-      // Dringende melding bovenaan (<= 10% of binary_sensor 'on')
-      const urgentList = batts.filter(b => b.urgent);
       const banner = document.getElementById('urgent-banner');
-      if (urgentList.length > 0) {
-        banner.style.display = 'block';
-        banner.innerHTML = `<strong>⚠️ Dringend batterij vervangen (≤ 10% of waarschuwing):</strong> ` +
-          urgentList.map(b => `${b.name} (${b.display})`).join(' &bull; ');
-      } else {
-        banner.style.display = 'none';
-      }
+      if (banner) banner.style.display = 'none';
 
       const getBattIcon = (name) => {
         const n = name.toLowerCase();
@@ -325,11 +446,33 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
         return '🔋';
       };
 
-      document.getElementById('batt-grid').innerHTML = batts.map(b => {
-        const cls = b.urgent ? 'crit' : b.low ? 'low' : '';
-        const valCls = b.urgent ? 'alert' : b.low ? 'warn' : 'ok';
-        return `<div class="batt-chip ${cls}"><span class="batt-name" title="${b.name}">${getBattIcon(b.name)} ${b.name}</span><span class="batt-val ${valCls}">${b.display}</span></div>`;
-      }).join('');
+      const groups = [
+        { key: 'red', label: '🔴 Dringend (≤ 10% / waarschuwing)', items: batts.filter(b => b.urgent), defaultOpen: true },
+        { key: 'orange', label: '🟠 Laag (11% – 25%)', items: batts.filter(b => !b.urgent && b.low), defaultOpen: true },
+        { key: 'green', label: '🟢 OK (> 25%)', items: batts.filter(b => !b.urgent && !b.low), defaultOpen: false }
+      ];
+
+      const battGridEl = document.getElementById('batt-grid');
+      if (battGridEl) {
+        battGridEl.innerHTML = groups.filter(g => g.items.length > 0).map(g => {
+          const saved = localStorage.getItem(`hass_batt_group:${g.key}`);
+          const isOpen = saved !== null ? saved === '1' : g.defaultOpen;
+          const chips = g.items.map(b => {
+            const cls = b.urgent ? 'crit' : b.low ? 'low' : '';
+            const valCls = b.urgent ? 'alert' : b.low ? 'warn' : 'ok';
+            return `<div class="batt-chip ${cls}"><span class="batt-name" title="${b.name}">${getBattIcon(b.name)} ${b.name}</span><span class="batt-val ${valCls}">${b.display}</span></div>`;
+          }).join('');
+          return `<details class="batt-group" data-batt-group="${g.key}"${isOpen ? ' open' : ''}>` +
+            `<summary class="batt-group-title"><span>${g.label} (${g.items.length})</span><span>▾</span></summary>` +
+            `<div class="batt-grid">${chips}</div></details>`;
+        }).join('');
+
+        battGridEl.querySelectorAll('details[data-batt-group]').forEach(det => {
+          det.addEventListener('toggle', () => {
+            localStorage.setItem(`hass_batt_group:${det.dataset.battGroup}`, det.open ? '1' : '0');
+          });
+        });
+      }
     } catch (e) {
       pill.textContent = 'OFFLINE'; pill.classList.add('error'); dot.style.background = 'var(--alert)';
       document.getElementById('status-sub').textContent = `Fout: ${e.message}`;

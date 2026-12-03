@@ -91,7 +91,7 @@
     background: rgba(148, 163, 184, 0.15); color: var(--muted);
   }
   .btn-tile.on-ok { border-color: rgba(16,185,129,0.55); background: rgba(16,185,129,0.14); }
-  .btn-tile.on-ok .btn-badge { background: var(--ok); color: #04130d; }
+  .btn-tile.on-ok .btn-badge { background: var(--ok); color: #fff; }
   .btn-tile.on-alert { border-color: rgba(239,68,68,0.6); background: rgba(239,68,68,0.16); }
   .btn-tile.on-alert .btn-badge { background: var(--alert); color: #fff; }
   .btn-tile.on-info { border-color: rgba(6,182,212,0.55); background: rgba(6,182,212,0.14); }
@@ -145,7 +145,7 @@
   .sensor-pill {
     font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
   }
-  .sensor-card.ok .sensor-pill { background: var(--ok); color: #04130d; }
+  .sensor-card.ok .sensor-pill { background: var(--ok); color: #fff; }
   .sensor-card.alert .sensor-pill { background: var(--alert); color: #fff; }
   .sensor-meta {
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
@@ -165,4 +165,4 @@
     width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
     background: var(--bg); color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; margin-bottom: 10px;
   }
-  .token-box button { width: 100%; padding: 10px 14px; border: none; border-radius: 10px; background: var(--ok); color: #04130d; font-weight: 700; cursor: pointer; }
+  .token-box button { width: 100%; padding: 10px 14px; border: none; border-radius: 10px; background: var(--ok); color: #fff; font-weight: 700; cursor: pointer; }
