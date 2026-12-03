@@ -228,11 +228,11 @@
       const calcTotalCost = (usageId, unitPriceId) => {
         const u = parseFloat(get(usageId));
         const p = parseFloat(get(unitPriceId));
-        return (!isNaN(u) && !isNaN(p)) ? (u * p).toFixed(2) : '—';
+        return (!isNaN(u) && !isNaN(p)) ? (u * p).toFixed(1) : '—';
       };
-      setText('cost-elec', `€ ${calcTotalCost('sensor.electriciteit_vandaag', 'sensor.p1_meter_energy_import_cost')}`);
-      setText('cost-inj', `€ ${calcTotalCost('sensor.injectie_vandaag', 'sensor.p1_meter_energy_export_compensation')}`);
-      setText('cost-gas', `€ ${calcTotalCost('sensor.gasverbruik_vandaag', 'sensor.gas_meter_gas_cost')}`);
+      setText('cost-elec', `€ ${calcTotalCost('sensor.electriciteit_vandaag', 'input_number.elektriciteit_kost_gemiddeld')}`);
+      setText('cost-inj', `€ ${calcTotalCost('sensor.injectie_vandaag', 'input_number.elektriciteit_injectie_gemiddeld')}`);
+      setText('cost-gas', `€ ${calcTotalCost('sensor.gasverbruik_vandaag', 'input_number.gas_kost_gemiddeld')}`);
 
       // SVG Animaties
       const lineSolar = document.getElementById('line-solar');
