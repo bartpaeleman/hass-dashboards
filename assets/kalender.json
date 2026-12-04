@@ -1,0 +1,36 @@
+[
+  {
+    "naam": "Jan Peeters",
+    "datum": "1985-12-06",
+    "type": "verjaardag",
+    "herhalend": true,
+    "threshold": 7
+  },
+  {
+    "naam": "Bart & Sarah",
+    "datum": "2016-06-18",
+    "type": "huwelijk",
+    "herhalend": true,
+    "threshold": 14,
+    "icoon": "💍",
+    "notitie": "Huwelijksverjaardag"
+  },
+  {
+    "naam": "Sinterklaas",
+    "datum": "2026-12-06",
+    "type": "speciaal",
+    "herhalend": true,
+    "threshold": 7,
+    "icoon": "🎁",
+    "notitie": "Jaarlijks feest"
+  },
+  {
+    "naam": "Tandarts",
+    "datum": "2026-12-10",
+    "type": "eenmalig",
+    "herhalend": false,
+    "threshold": 5,
+    "icoon": "🦷",
+    "notitie": "Controle om 14:00"
+  }
+]

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HASS Kalender &amp; Jubilea</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/dash-kalender.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-dot" id="conn-dot"></div>
+    <div>
+      <h1>HASS Kalender &amp; Jubilea</h1>
+      <span id="status-sub">Laden...</span>
+    </div>
+  </div>
+  <div class="header-meta">
+    <button class="theme-btn" id="theme-toggle">🌓 Auto</button>
+    <span class="status-pill" id="conn-pill">LIVE</span>
+    <span class="clock" id="clock">--:--:--</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <div class="card-title"><span>🔔 Aankomende Events &amp; Alarmen</span><span id="upcoming-count">—</span></div>
+    <div id="upcoming-wrap"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-title"><span>📋 Alle Kalender Events</span><span id="total-count">—</span></div>
+    <div class="anniv-grid" id="all-grid"></div>
+  </section>
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/dash-kalender.js"></script>
+</body>
+</html>

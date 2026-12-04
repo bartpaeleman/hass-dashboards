@@ -1,0 +1,6 @@
+naam;datum;type;herhalend;threshold;icoon;notitie
+Jan Peeters;1985-12-06;verjaardag;true;7;;
+Bart & Sarah;2016-06-18;huwelijk;true;14;💍;Huwelijksverjaardag
+Sinterklaas;2026-12-06;speciaal;true;7;🎁;Jaarlijks feest
+Tandarts;2026-12-10;eenmalig;false;5;🦷;Controle om 14:00
+Oudejaarsavond;2026-12-31;speciaal;true;7;🥂;Feestje thuis
