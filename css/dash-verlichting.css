@@ -59,6 +59,7 @@
     font-size: 0.72rem; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border);
     background: var(--surface-2); color: var(--muted); cursor: pointer; font-weight: 700;
   }
+  .card-title .grp-btn { margin-left: auto; margin-right: 8px; }
   .grp-btn.on { background: var(--warn); color: #1c1002; border-color: var(--warn); }
 
   .btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -87,7 +88,8 @@
   .l-btn.on .l-state { color: var(--warn); font-weight: 700; }
   .l-btn.on-ok .l-state { color: var(--ok); font-weight: 700; }
 
-  @media (max-width: 700px) { .main-grid { columns: 1; } .clock { display: none; } .btn-grid-4 { grid-template-columns: repeat(2, 1fr); } }
+  .nl-break { display: none; }
+  @media (max-width: 700px) { .main-grid { columns: 1; } .clock { display: none; } .btn-grid-4 { grid-template-columns: repeat(2, 1fr); } .nl-break { display: inline; } }
 
   .token-modal {
     position: fixed; inset: 0; background: rgba(7, 11, 18, 0.88); backdrop-filter: blur(8px);

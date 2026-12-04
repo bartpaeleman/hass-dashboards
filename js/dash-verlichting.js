@@ -171,8 +171,8 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     {
       title: '🛏️ Slaapkamer', group: 'light.slaapkamer', cols: 2,
       items: [
-        { id: 'light.nachtlampje_bart', name: 'Nachtlamp Bart' },
-        { id: 'light.nachtlampje_linda', name: 'Nachtlamp Linda' }
+        { id: 'light.nachtlampje_bart', name: 'Nachtlamp<br class="nl-break"> Bart' },
+        { id: 'light.nachtlampje_linda', name: 'Nachtlamp<br class="nl-break"> Linda' }
       ]
     },
     {
