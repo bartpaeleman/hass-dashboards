@@ -441,13 +441,20 @@ function renderManageList() {
   if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
 }
 
+const fDayEl = document.getElementById('f-day');
+for (let d = 1; d <= 31; d++) {
+  const v = String(d).padStart(2, '0');
+  const opt = document.createElement('option');
+  opt.value = v; opt.textContent = d;
+  fDayEl.appendChild(opt);
+}
+document.getElementById('f-year').value = new Date().getFullYear();
+
 function updateDateModeUI() {
   const mode = document.getElementById('f-datum-mode').value;
-  const fDatum = document.getElementById('f-datum');
+  document.getElementById('f-fixed-wrap').style.display = mode === 'fixed' ? 'flex' : 'none';
   document.getElementById('f-rel-wrap').style.display = mode === 'rel' ? 'flex' : 'none';
   document.getElementById('f-nth-wrap').style.display = mode === 'nth' ? 'flex' : 'none';
-  fDatum.style.display = mode === 'fixed' ? 'block' : 'none';
-  fDatum.required = (mode === 'fixed');
 }
 document.getElementById('f-datum-mode').addEventListener('change', updateDateModeUI);
 
@@ -470,7 +477,12 @@ window.editRow = (idx) => {
     document.getElementById('f-nth-num').value = nthM[3];
   } else {
     document.getElementById('f-datum-mode').value = 'fixed';
-    document.getElementById('f-datum').value = (r.datum || '').slice(0, 10);
+    const p = parseDateParts(r.datum);
+    if (p) {
+      document.getElementById('f-day').value = String(p.d).padStart(2, '0');
+      document.getElementById('f-month').value = String(p.m).padStart(2, '0');
+      document.getElementById('f-year').value = p.y > 1901 ? p.y : new Date().getFullYear();
+    }
   }
   updateDateModeUI();
   document.getElementById('f-type').value = r.type || 'speciaal';
@@ -515,7 +527,7 @@ document.getElementById('event-form').addEventListener('submit', (e) => {
   const idx = parseInt(document.getElementById('edit-index').value, 10);
   const typeVal = document.getElementById('f-type').value;
   const mode = document.getElementById('f-datum-mode').value;
-  let datumVal = document.getElementById('f-datum').value;
+  let datumVal = `${document.getElementById('f-year').value || new Date().getFullYear()}-${document.getElementById('f-month').value}-${document.getElementById('f-day').value}`;
   if (mode === 'rel') {
     const anchor = document.getElementById('f-rel-anchor').value;
     const days = parseInt(document.getElementById('f-rel-days').value || '0', 10);

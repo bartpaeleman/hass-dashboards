@@ -66,7 +66,16 @@
         <option value="rel">🔄 Dagen voor/na feestdag</option>
         <option value="nth">🗓️ Xe weekdag van maand</option>
       </select>
-      <input type="date" id="f-datum" required>
+      <div id="f-fixed-wrap" style="display:flex; gap:6px; align-items:center;">
+        <select id="f-day" style="width:65px;" title="Dag"></select>
+        <select id="f-month" style="flex:1;" title="Maand">
+          <option value="01">jan</option><option value="02">feb</option><option value="03">mrt</option>
+          <option value="04">apr</option><option value="05">mei</option><option value="06">jun</option>
+          <option value="07">jul</option><option value="08">aug</option><option value="09">sep</option>
+          <option value="10">okt</option><option value="11">nov</option><option value="12">dec</option>
+        </select>
+        <input type="number" id="f-year" min="1900" max="2100" placeholder="Jaar" style="width:82px;" title="Jaar">
+      </div>
       <div id="f-rel-wrap" style="display:none; grid-column: span 2; gap:6px; align-items:center;">
         <input type="number" id="f-rel-days" value="0" style="width:75px;" title="Aantal dagen (negatief = voor, positief = na)">
         <span style="font-size:0.8rem; opacity:0.8;">d t.o.v.</span>
