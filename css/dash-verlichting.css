@@ -186,3 +186,60 @@
     background: rgba(168, 85, 247, 0.18);
     color: #4c1d95;
   }
+
+/* AUTOLICHTEN actieve knoppen in zelfde paarse tint */
+.card.card-auto .l-btn.on,
+.card.card-auto .l-btn.on-ok {
+  border-color: rgba(168, 85, 247, 0.75);
+  background: rgba(168, 85, 247, 0.18);
+}
+.card.card-auto .l-btn.on .l-state,
+.card.card-auto .l-btn.on-ok .l-state {
+  color: #a855f7;
+}
+
+/* ZONES actieve knoppen in zelfde blauwe tint */
+.card.card-zones .l-btn.on {
+  border-color: rgba(59, 130, 246, 0.75);
+  background: rgba(59, 130, 246, 0.18);
+}
+.card.card-zones .l-btn.on .l-state {
+  color: #3b82f6;
+}
+
+/* ALLE ANDERE ZONES: oranje tint als minstens 1 licht aan staat */
+.card.card-active-warn {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.14) 0%, rgba(245, 158, 11, 0.05) 100%);
+  border-color: rgba(245, 158, 11, 0.42);
+}
+.card.card-active-warn .card-title {
+  background: rgba(245, 158, 11, 0.22);
+  color: #f59e0b;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .card.card-auto .l-btn.on .l-state,
+  :root:not([data-theme="dark"]) .card.card-auto .l-btn.on-ok .l-state { color: #6b21a8; }
+  :root:not([data-theme="dark"]) .card.card-zones .l-btn.on .l-state { color: #1e40af; }
+  :root:not([data-theme="dark"]) .card.card-active-warn {
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.10) 0%, rgba(245, 158, 11, 0.04) 100%);
+    border-color: rgba(217, 119, 6, 0.40);
+  }
+  :root:not([data-theme="dark"]) .card.card-active-warn .card-title {
+    background: rgba(245, 158, 11, 0.18);
+    color: #b45309;
+  }
+}
+:root[data-theme="light"] .card.card-auto .l-btn.on .l-state,
+:root[data-theme="light"] .card.card-auto .l-btn.on-ok .l-state { color: #6b21a8; }
+:root[data-theme="light"] .card.card-zones .l-btn.on .l-state { color: #1e40af; }
+:root[data-theme="light"] .card.card-active-warn {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.10) 0%, rgba(245, 158, 11, 0.04) 100%);
+  border-color: rgba(217, 119, 6, 0.40);
+}
+:root[data-theme="light"] .card.card-active-warn .card-title {
+  background: rgba(245, 158, 11, 0.18);
+  color: #b45309;
+}

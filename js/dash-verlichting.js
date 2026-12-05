@@ -322,9 +322,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
         if (sec.showIfAvail && (!get(sec.showIfAvail) || get(sec.showIfAvail) === 'unavailable')) return '';
 
         const grpState = sec.group ? get(sec.group) : null;
-        const grpBtn = sec.group
-          ? `<button class="grp-btn ${grpState === 'on' ? 'on' : ''}" onpointerdown="startHold('${sec.group}')" onpointerup="cancelHold()" onpointerleave="cancelHold()" oncontextmenu="event.preventDefault();openLightModal('${sec.group}')" onclick="handleLightClick('${sec.group}')">${grpState === 'on' ? 'AAN' : 'UIT'}</button>`
-          : '';
+        const anyOn = sec.items.some(it => get(it.id) === 'on') || grpState === 'on';
 
         const gridCls = sec.cols === 4 ? 'btn-grid-4' : sec.cols === 3 ? 'btn-grid-3' : 'btn-grid';
         const btns = sec.items.map(it => {
@@ -343,9 +341,9 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
           </button>`;
         }).join('');
 
-        const secCls = sec.isAuto ? 'card-auto' : (sec.title.includes('Zones') ? 'card-zones' : '');
+        const secCls = sec.isAuto ? 'card-auto' : (sec.title.includes('Zones') ? 'card-zones' : (anyOn ? 'card-active-warn' : ''));
         return `<section class="card ${secCls}">
-          <div class="card-title"><span>${sec.title}</span>${grpBtn}</div>
+          <div class="card-title"><span>${sec.title}</span></div>
           <div class="${gridCls}">${btns}</div>
         </section>`;
       }).join('');
