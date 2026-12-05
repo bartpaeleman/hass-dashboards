@@ -6,7 +6,7 @@ const CSV_PATH_KEY = 'hass_kalender_csv_path';
 const DEFAULT_THRESHOLD = 7;
 
 function getCsvPath() {
-  return localStorage.getItem(CSV_PATH_KEY) || 'assets/kalender.csv';
+  return localStorage.getItem(CSV_PATH_KEY) || '/local/assets/kalender.csv';
 }
 
 function applyTheme(m) {
@@ -431,7 +431,7 @@ document.getElementById('download-csv-btn').addEventListener('click', () => {
 
 document.getElementById('save-ha-btn').addEventListener('click', async () => {
   const statusEl = document.getElementById('manage-status');
-  const csvPath = document.getElementById('f-csv-path').value.trim() || 'assets/kalender.csv';
+  const csvPath = document.getElementById('f-csv-path').value.trim() || '/local/assets/kalender.csv';
   localStorage.setItem(CSV_PATH_KEY, csvPath);
   const token = getAuthToken();
   if (!token) { statusEl.textContent = '❌ Geen Home Assistant token gevonden.'; return; }
