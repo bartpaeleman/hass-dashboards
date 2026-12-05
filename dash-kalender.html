@@ -61,7 +61,53 @@
     <form id="event-form" class="manage-form">
       <input type="hidden" id="edit-index" value="-1">
       <input type="text" id="f-naam" placeholder="Naam (bijv. Jan Peeters)" required>
+      <select id="f-datum-mode" title="Kies hoe de datum bepaald wordt">
+        <option value="fixed">📅 Vaste datum</option>
+        <option value="rel">🔄 Dagen voor/na feestdag</option>
+        <option value="nth">🗓️ Xe weekdag van maand</option>
+      </select>
       <input type="date" id="f-datum" required>
+      <div id="f-rel-wrap" style="display:none; grid-column: span 2; gap:6px; align-items:center;">
+        <input type="number" id="f-rel-days" value="0" style="width:75px;" title="Aantal dagen (negatief = voor, positief = na)">
+        <span style="font-size:0.8rem; opacity:0.8;">d t.o.v.</span>
+        <select id="f-rel-anchor" style="flex:1;">
+          <option value="pasen">Pasen</option>
+          <option value="kerstmis">Kerstmis (25 dec)</option>
+          <option value="nieuwjaar">Nieuwjaar (1 jan)</option>
+          <option value="sinterklaas">Sinterklaas (6 dec)</option>
+        </select>
+      </div>
+      <div id="f-nth-wrap" style="display:none; grid-column: span 2; gap:6px; align-items:center;">
+        <select id="f-nth-num" style="width:65px;">
+          <option value="1">1e</option>
+          <option value="2" selected>2e</option>
+          <option value="3">3e</option>
+          <option value="4">4e</option>
+        </select>
+        <select id="f-nth-day" style="flex:1;">
+          <option value="zondag">zondag</option>
+          <option value="maandag">maandag</option>
+          <option value="dinsdag">dinsdag</option>
+          <option value="woensdag">woensdag</option>
+          <option value="donderdag">donderdag</option>
+          <option value="vrijdag">vrijdag</option>
+          <option value="zaterdag">zaterdag</option>
+        </select>
+        <select id="f-nth-month" style="flex:1;">
+          <option value="januari">januari</option>
+          <option value="februari">februari</option>
+          <option value="maart">maart</option>
+          <option value="april">april</option>
+          <option value="mei" selected>mei</option>
+          <option value="juni">juni</option>
+          <option value="juli">juli</option>
+          <option value="augustus">augustus</option>
+          <option value="september">september</option>
+          <option value="oktober">oktober</option>
+          <option value="november">november</option>
+          <option value="december">december</option>
+        </select>
+      </div>
       <select id="f-type">
         <option value="verjaardag">🎂 Verjaardag</option>
         <option value="huwelijk">🎉 Huwelijk</option>

@@ -24,6 +24,49 @@ document.getElementById('clock').textContent = new Date().toLocaleTimeString('nl
 
 const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 
+function getEasterDate(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(y, month - 1, day);
+}
+
+const MONTH_MAP = { januari: 1, februari: 2, maart: 3, april: 4, mei: 5, juni: 6, juli: 7, augustus: 8, september: 9, oktober: 10, november: 11, december: 12 };
+const DAY_MAP = { zondag: 0, maandag: 1, dinsdag: 2, woensdag: 3, donderdag: 4, vrijdag: 5, zaterdag: 6 };
+
+function resolvePatternDate(raw, year) {
+  if (!raw) return null;
+  const s = String(raw).trim().toLowerCase();
+  // 1. Relatief t.o.v. anker: pasen, pasen+1, pasen-2, kerstmis+1, nieuwjaar+0, sinterklaas-1
+  const relM = s.match(/^(pasen|kerstmis|nieuwjaar|sinterklaas)([+-]\d+)?$/);
+  if (relM) {
+    const anchor = relM[1];
+    const offset = relM[2] ? parseInt(relM[2], 10) : 0;
+    let base;
+    if (anchor === 'pasen') base = getEasterDate(year);
+    else if (anchor === 'kerstmis') base = new Date(year, 11, 25);
+    else if (anchor === 'nieuwjaar') base = new Date(year, 0, 1);
+    else if (anchor === 'sinterklaas') base = new Date(year, 11, 6);
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
+    return d;
+  }
+  // 2. Xe weekdag van maand: mei-zondag-2
+  const nthM = s.match(/^([a-z]+)-([a-z]+)-([1-4])$/);
+  if (nthM && MONTH_MAP[nthM[1]] && DAY_MAP[nthM[2]] !== undefined) {
+    const mo = MONTH_MAP[nthM[1]] - 1;
+    const wd = DAY_MAP[nthM[2]];
+    const n = parseInt(nthM[3], 10);
+    const first = new Date(year, mo, 1);
+    const diff = (wd - first.getDay() + 7) % 7;
+    return new Date(year, mo, 1 + diff + (n - 1) * 7);
+  }
+  return null;
+}
+
 function parseDateParts(raw) {
   if (!raw) return null;
   const clean = String(raw).trim().split('T')[0];
@@ -103,25 +146,36 @@ function computeEvent(raw, rawIndex) {
   const isOneTime = ['eenmalig', 'eenmalig event', 'onetime', 'one-time', 'event'].includes(typeRaw);
   const recurring = parseBool(raw.herhalend ?? raw.recurring, !isOneTime);
 
-  const parts = parseDateParts(raw.datum || raw.date);
-  if (!parts) return null;
-
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
+  const patternCheck = resolvePatternDate(raw.datum || raw.date, today.getFullYear());
   let targetDate;
-  if (recurring) {
-    targetDate = new Date(today.getFullYear(), parts.m - 1, parts.d);
+  let parts;
+  let isPattern = false;
+
+  if (patternCheck) {
+    isPattern = true;
+    targetDate = patternCheck;
     if (targetDate < today) {
-      targetDate = new Date(today.getFullYear() + 1, parts.m - 1, parts.d);
+      targetDate = resolvePatternDate(raw.datum || raw.date, today.getFullYear() + 1);
     }
+    parts = { y: targetDate.getFullYear(), m: targetDate.getMonth() + 1, d: targetDate.getDate() };
   } else {
-    targetDate = new Date(parts.y, parts.m - 1, parts.d);
+    parts = parseDateParts(raw.datum || raw.date);
+    if (!parts) return null;
+    if (recurring) {
+      targetDate = new Date(today.getFullYear(), parts.m - 1, parts.d);
+      if (targetDate < today) {
+        targetDate = new Date(today.getFullYear() + 1, parts.m - 1, parts.d);
+      }
+    } else {
+      targetDate = new Date(parts.y, parts.m - 1, parts.d);
+    }
   }
 
   const daysNum = Math.round((targetDate - today) / 86400000);
-
-  const years = parts.y > 1901 ? (targetDate.getFullYear() - parts.y) : null;
+  const years = (!isPattern && parts.y > 1901) ? (targetDate.getFullYear() - parts.y) : null;
   const thresholdVal = parseInt(raw.threshold ?? raw.drempel ?? raw.alarm_dagen, 10);
   const threshold = isNaN(thresholdVal) ? DEFAULT_THRESHOLD : thresholdVal;
 
@@ -387,12 +441,38 @@ function renderManageList() {
   if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
 }
 
+function updateDateModeUI() {
+  const mode = document.getElementById('f-datum-mode').value;
+  const fDatum = document.getElementById('f-datum');
+  document.getElementById('f-rel-wrap').style.display = mode === 'rel' ? 'flex' : 'none';
+  document.getElementById('f-nth-wrap').style.display = mode === 'nth' ? 'flex' : 'none';
+  fDatum.style.display = mode === 'fixed' ? 'block' : 'none';
+  fDatum.required = (mode === 'fixed');
+}
+document.getElementById('f-datum-mode').addEventListener('change', updateDateModeUI);
+
 window.editRow = (idx) => {
   const r = rawRows[idx];
   if (!r) return;
   document.getElementById('edit-index').value = idx;
   document.getElementById('f-naam').value = r.naam || '';
-  document.getElementById('f-datum').value = (r.datum || '').slice(0, 10);
+  const dStr = (r.datum || '').trim().toLowerCase();
+  const relM = dStr.match(/^(pasen|kerstmis|nieuwjaar|sinterklaas)([+-]\d+)?$/);
+  const nthM = dStr.match(/^([a-z]+)-([a-z]+)-([1-4])$/);
+  if (relM) {
+    document.getElementById('f-datum-mode').value = 'rel';
+    document.getElementById('f-rel-anchor').value = relM[1];
+    document.getElementById('f-rel-days').value = relM[2] ? parseInt(relM[2], 10) : 0;
+  } else if (nthM && MONTH_MAP[nthM[1]] && DAY_MAP[nthM[2]] !== undefined) {
+    document.getElementById('f-datum-mode').value = 'nth';
+    document.getElementById('f-nth-month').value = nthM[1];
+    document.getElementById('f-nth-day').value = nthM[2];
+    document.getElementById('f-nth-num').value = nthM[3];
+  } else {
+    document.getElementById('f-datum-mode').value = 'fixed';
+    document.getElementById('f-datum').value = (r.datum || '').slice(0, 10);
+  }
+  updateDateModeUI();
   document.getElementById('f-type').value = r.type || 'speciaal';
   document.getElementById('f-threshold').value = r.threshold || '7';
   document.getElementById('f-icoon').value = r.icoon || '';
@@ -422,6 +502,8 @@ document.getElementById('f-delete-btn').addEventListener('click', () => {
 document.getElementById('f-cancel-btn').addEventListener('click', () => {
   document.getElementById('event-form').reset();
   document.getElementById('edit-index').value = '-1';
+  document.getElementById('f-datum-mode').value = 'fixed';
+  updateDateModeUI();
   document.getElementById('f-submit-btn').textContent = '➕ Toevoegen';
   document.getElementById('f-delete-btn').style.display = 'none';
   document.getElementById('f-cancel-btn').style.display = 'none';
@@ -432,11 +514,23 @@ document.getElementById('event-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const idx = parseInt(document.getElementById('edit-index').value, 10);
   const typeVal = document.getElementById('f-type').value;
+  const mode = document.getElementById('f-datum-mode').value;
+  let datumVal = document.getElementById('f-datum').value;
+  if (mode === 'rel') {
+    const anchor = document.getElementById('f-rel-anchor').value;
+    const days = parseInt(document.getElementById('f-rel-days').value || '0', 10);
+    datumVal = days === 0 ? anchor : `${anchor}${days > 0 ? '+' : ''}${days}`;
+  } else if (mode === 'nth') {
+    const mo = document.getElementById('f-nth-month').value;
+    const wd = document.getElementById('f-nth-day').value;
+    const num = document.getElementById('f-nth-num').value;
+    datumVal = `${mo}-${wd}-${num}`;
+  }
   const row = {
     naam: document.getElementById('f-naam').value.trim(),
-    datum: document.getElementById('f-datum').value,
+    datum: datumVal,
     type: typeVal,
-    herhalend: typeVal === 'eenmalig' ? 'false' : 'true',
+    herhalend: (mode === 'fixed' && typeVal === 'eenmalig') ? 'false' : 'true',
     threshold: document.getElementById('f-threshold').value || '7',
     icoon: document.getElementById('f-icoon').value.trim(),
     notitie: document.getElementById('f-notitie').value.trim()

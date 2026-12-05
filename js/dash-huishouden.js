@@ -134,21 +134,52 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
             const hdr = parseL(lines[0]).map(h => h.toLowerCase());
             const now = new Date();
             const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const easter = (yr) => {
+              const a = yr % 19, b = Math.floor(yr / 100), c = yr % 100, d = Math.floor(b / 4), e = b % 4;
+              const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+              const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+              const m = Math.floor((a + 11 * h + 22 * l) / 451);
+              return new Date(yr, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1);
+            };
+            const moMap = { januari: 1, februari: 2, maart: 3, april: 4, mei: 5, juni: 6, juli: 7, augustus: 8, september: 9, oktober: 10, november: 11, december: 12 };
+            const dyMap = { zondag: 0, maandag: 1, dinsdag: 2, woensdag: 3, donderdag: 4, vrijdag: 5, zaterdag: 6 };
+            const resolvePat = (raw, yr) => {
+              const s = raw.trim().toLowerCase();
+              const rm = s.match(/^(pasen|kerstmis|nieuwjaar|sinterklaas)([+-]\d+)?$/);
+              if (rm) {
+                const off = rm[2] ? parseInt(rm[2], 10) : 0;
+                const base = rm[1] === 'pasen' ? easter(yr) : rm[1] === 'kerstmis' ? new Date(yr, 11, 25) : rm[1] === 'nieuwjaar' ? new Date(yr, 0, 1) : new Date(yr, 11, 6);
+                return new Date(base.getFullYear(), base.getMonth(), base.getDate() + off);
+              }
+              const nm = s.match(/^([a-z]+)-([a-z]+)-([1-4])$/);
+              if (nm && moMap[nm[1]] && dyMap[nm[2]] !== undefined) {
+                const mo = moMap[nm[1]] - 1, wd = dyMap[nm[2]], n = parseInt(nm[3], 10);
+                const first = new Date(yr, mo, 1);
+                return new Date(yr, mo, 1 + ((wd - first.getDay() + 7) % 7) + (n - 1) * 7);
+              }
+              return null;
+            };
             for (let i = 1; i < lines.length; i++) {
               const vals = parseL(lines[i]);
               const r = {}; hdr.forEach((h, idx) => r[h] = vals[idx] ?? '');
               const name = (r.naam || r.name || '').trim();
               const rawD = (r.datum || r.date || '').trim().split('T')[0];
               if (!name || !rawD) continue;
-              let m = rawD.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/) || rawD.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
-              let y = 1900, mo = 1, da = 1;
-              if (m && m[1].length === 4) { y = +m[1]; mo = +m[2]; da = +m[3]; }
-              else if (m) { da = +m[1]; mo = +m[2]; y = +m[3]; }
-              else { const m2 = rawD.match(/^(\d{1,2})[-/](\d{1,2})$/); if (!m2) continue; mo = +m2[1]; da = +m2[2]; }
               const tRaw = (r.type || 'speciaal').toLowerCase();
-              const rec = !['eenmalig', 'eenmalig event', 'onetime', 'one-time', 'event'].includes(tRaw) && !['false', 'nee', 'no', '0'].includes(String(r.herhalend ?? '').toLowerCase());
-              let target = rec ? new Date(today.getFullYear(), mo - 1, da) : new Date(y, mo - 1, da);
-              if (rec && target < today) target = new Date(today.getFullYear() + 1, mo - 1, da);
+              let target = resolvePat(rawD, today.getFullYear());
+              let y = 1900, rec = true;
+              if (target) {
+                if (target < today) target = resolvePat(rawD, today.getFullYear() + 1);
+              } else {
+                let m = rawD.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/) || rawD.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+                let mo = 1, da = 1;
+                if (m && m[1].length === 4) { y = +m[1]; mo = +m[2]; da = +m[3]; }
+                else if (m) { da = +m[1]; mo = +m[2]; y = +m[3]; }
+                else { const m2 = rawD.match(/^(\d{1,2})[-/](\d{1,2})$/); if (!m2) continue; mo = +m2[1]; da = +m2[2]; }
+                rec = !['eenmalig', 'eenmalig event', 'onetime', 'one-time', 'event'].includes(tRaw) && !['false', 'nee', 'no', '0'].includes(String(r.herhalend ?? '').toLowerCase());
+                target = rec ? new Date(today.getFullYear(), mo - 1, da) : new Date(y, mo - 1, da);
+                if (rec && target < today) target = new Date(today.getFullYear() + 1, mo - 1, da);
+              }
               const days = Math.round((target - today) / 86400000);
               const thr = parseInt(r.threshold ?? r.drempel ?? '7', 10);
               const limit = isNaN(thr) ? 7 : thr;
