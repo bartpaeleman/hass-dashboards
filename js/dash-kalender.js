@@ -120,7 +120,6 @@ function computeEvent(raw, rawIndex) {
   }
 
   const daysNum = Math.round((targetDate - today) / 86400000);
-  if (!recurring && daysNum < 0) return null;
 
   const years = parts.y > 1901 ? (targetDate.getFullYear() - parts.y) : null;
   const thresholdVal = parseInt(raw.threshold ?? raw.drempel ?? raw.alarm_dagen, 10);
@@ -213,7 +212,7 @@ function renderAllGrid() {
 
   grid.innerHTML = filtered.map(i => {
     const defaultIco = i.isBirthday ? '🎂' : i.isWedding ? '🎉' : i.recurring ? '⭐' : '📅';
-    const when = i.daysNum === 0 ? 'Vandaag!' : i.daysNum === 1 ? 'Morgen' : `${i.daysNum} d`;
+    const when = i.daysNum < 0 ? `${Math.abs(i.daysNum)} d geleden` : i.daysNum === 0 ? 'Vandaag!' : i.daysNum === 1 ? 'Morgen' : `${i.daysNum} d`;
     const cls = i.daysNum === 0 ? 'today' : i.daysNum <= i.threshold ? 'soon' : '';
     const adminCls = isAdmin ? 'admin-clickable' : '';
     return `<div class="anniv-item type-${i.type} ${cls} ${adminCls}" data-raw-idx="${i.rawIndex}">
@@ -254,7 +253,10 @@ async function refresh() {
     computedItems = rawRows
       .map(computeEvent)
       .filter(Boolean)
-      .sort((a, b) => a.daysNum - b.daysNum || a.name.localeCompare(b.name));
+      .sort((a, b) => {
+        if ((a.daysNum < 0) !== (b.daysNum < 0)) return a.daysNum < 0 ? 1 : -1;
+        return a.daysNum - b.daysNum || a.name.localeCompare(b.name);
+      });
 
     const bdayCount = computedItems.filter(i => i.isBirthday).length;
     const wedCount = computedItems.filter(i => i.isWedding).length;
