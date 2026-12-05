@@ -111,22 +111,68 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       ];
       document.getElementById('badges-bar').innerHTML = badges.map(b => `<span class="badge-pill ${b.cls}">${b.lbl}</span>`).join('');
 
-      // Verjaardagen (0-7 dagen)
-      const annivs = list.filter(s => s.entity_id.startsWith('sensor.anniversary_'))
-        .map(s => ({ days: parseInt(s.state, 10), name: (s.attributes?.friendly_name || s.entity_id).replace(/anniversary_/gi, '').replace(/_/g, ' '), years: s.attributes?.years_at_anniversary ?? '-' }))
-        .filter(a => !isNaN(a.days) && a.days >= 0 && a.days <= 7)
-        .sort((a, b) => a.days - b.days);
+      // Binnenkort uit assets/kalender.csv (binnen threshold)
       const annivEl = document.getElementById('anniv-banner');
-      if (annivs.length > 0) {
-        annivEl.style.display = 'block';
-        annivEl.innerHTML = annivs.map(a => {
-          const ico = a.days === 0 ? '🎉' : a.days === 1 ? '🎂' : a.days === 2 ? '🎁' : '📅';
-          const when = a.days === 0 ? 'vandaag!' : a.days === 1 ? 'morgen' : a.days === 2 ? 'overmorgen' : `over ${a.days} dagen`;
-          return `${ico} <strong>${a.name}</strong> (${a.years} jaar) ${when}`;
-        }).join(' &nbsp;|&nbsp; ');
-      } else {
-        annivEl.style.display = 'none';
-      }
+      try {
+        const csvRes = await fetch(`assets/kalender.csv?t=${Date.now()}`);
+        if (csvRes.ok) {
+          const csvText = await csvRes.text();
+          const lines = csvText.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim() !== '');
+          let upcoming = [];
+          if (lines.length >= 2) {
+            const sep = (lines[0].split(';').length >= lines[0].split(',').length && lines[0].includes(';')) ? ';' : ',';
+            const parseL = (ln) => {
+              const out = []; let cur = '', q = false;
+              for (let i = 0; i < ln.length; i++) {
+                const c = ln[i];
+                if (c === '"') { if (q && ln[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+                else if (c === sep && !q) { out.push(cur.trim()); cur = ''; }
+                else cur += c;
+              }
+              out.push(cur.trim()); return out;
+            };
+            const hdr = parseL(lines[0]).map(h => h.toLowerCase());
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            for (let i = 1; i < lines.length; i++) {
+              const vals = parseL(lines[i]);
+              const r = {}; hdr.forEach((h, idx) => r[h] = vals[idx] ?? '');
+              const name = (r.naam || r.name || '').trim();
+              const rawD = (r.datum || r.date || '').trim().split('T')[0];
+              if (!name || !rawD) continue;
+              let m = rawD.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/) || rawD.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+              let y = 1900, mo = 1, da = 1;
+              if (m && m[1].length === 4) { y = +m[1]; mo = +m[2]; da = +m[3]; }
+              else if (m) { da = +m[1]; mo = +m[2]; y = +m[3]; }
+              else { const m2 = rawD.match(/^(\d{1,2})[-/](\d{1,2})$/); if (!m2) continue; mo = +m2[1]; da = +m2[2]; }
+              const tRaw = (r.type || 'speciaal').toLowerCase();
+              const rec = !['eenmalig', 'onetime', 'one-time', 'event'].includes(tRaw) && !['false', 'nee', 'no', '0'].includes(String(r.herhalend ?? '').toLowerCase());
+              let target = rec ? new Date(today.getFullYear(), mo - 1, da) : new Date(y, mo - 1, da);
+              if (rec && target < today) target = new Date(today.getFullYear() + 1, mo - 1, da);
+              const days = Math.round((target - today) / 86400000);
+              const thr = parseInt(r.threshold ?? r.drempel ?? '7', 10);
+              const limit = isNaN(thr) ? 7 : thr;
+              if (days >= 0 && days <= limit) {
+                const yrs = y > 1901 ? (target.getFullYear() - y) : null;
+                const ico = (r.icoon || '').trim() || (days === 0 ? '🎉' : tRaw === 'verjaardag' ? '🎂' : tRaw === 'huwelijk' ? '💍' : rec ? '⭐' : '📅');
+                upcoming.push({ name, days, yrs, ico, note: (r.notitie || '').trim() });
+              }
+            }
+            upcoming.sort((a, b) => a.days - b.days || a.name.localeCompare(b.name));
+          }
+          if (upcoming.length > 0) {
+            annivEl.style.display = 'block';
+            annivEl.innerHTML = upcoming.map(a => {
+              const when = a.days === 0 ? 'vandaag!' : a.days === 1 ? 'morgen' : a.days === 2 ? 'overmorgen' : `over ${a.days} d`;
+              const col = a.days === 0 ? 'var(--alert, #ef4444)' : a.days <= 2 ? 'var(--warn, #f59e0b)' : 'var(--info, #38bdf8)';
+              const extra = a.yrs !== null && a.yrs > 0 ? ` (${a.yrs}j)` : (a.note ? ` · ${a.note}` : '');
+              return `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap;">${a.ico} <strong>${a.name}</strong><span style="opacity:.8;font-size:.88em;">${extra}</span> <span style="color:${col};font-weight:700;">${when}</span></span>`;
+            }).join('');
+          } else {
+            annivEl.style.display = 'none';
+          }
+        }
+      } catch (e) { annivEl.style.display = 'none'; }
 
       // Alarm / Actieve zone
       const zone = get('input_text.actieve_zone');
