@@ -18,6 +18,7 @@
     </div>
   </div>
   <div class="header-meta">
+    <button class="theme-btn" id="manage-btn" style="display:none;" title="Kalender events beheren (Admin)">⚙️ Beheren</button>
     <button class="theme-btn" id="theme-toggle">🌓 Auto</button>
     <span class="status-pill" id="conn-pill">LIVE</span>
     <span class="clock" id="clock">--:--:--</span>
@@ -26,15 +27,65 @@
 
 <main class="wrap">
   <section class="card">
-    <div class="card-title"><span>🔔 Aankomende Events &amp; Alarmen</span><span id="upcoming-count">—</span></div>
+    <div class="card-title">
+      <span><span class="label-full">🔔 Aankomende Events &amp; Alarmen</span><span class="label-short">🔔 Aankomend</span></span>
+      <span id="upcoming-count">—</span>
+    </div>
     <div id="upcoming-wrap"></div>
   </section>
 
   <section class="card">
-    <div class="card-title"><span>📋 Alle Kalender Events</span><span id="total-count">—</span></div>
+    <div class="card-title">
+      <span><span class="label-full">📋 Alle Kalender Events</span><span class="label-short">📋 Kalender</span></span>
+      <span id="total-count">—</span>
+    </div>
+    <div class="filter-bar" id="filter-bar">
+      <button class="filter-btn active" data-filter="all">Alles</button>
+      <button class="filter-btn" data-filter="verjaardag">🎂 Verjaardagen</button>
+      <button class="filter-btn" data-filter="huwelijk">🎉 Huwelijken</button>
+      <button class="filter-btn" data-filter="event">📅 Events</button>
+    </div>
     <div class="anniv-grid" id="all-grid"></div>
   </section>
 </main>
+
+<!-- Beheer Modal (alleen voor HA Admins) -->
+<div class="token-modal" id="manage-modal">
+  <div class="token-box manage-box">
+    <div class="manage-header">
+      <h2>⚙️ Kalender Events Beheren</h2>
+      <button class="theme-btn" id="manage-close-btn">✕</button>
+    </div>
+    <p class="manage-hint">Voeg events toe, pas ze aan of verwijder ze. Klik op <strong>Opslaan naar HA</strong> (vereist <code>shell_command.save_kalender_csv</code>) of <strong>Download CSV</strong>.</p>
+
+    <form id="event-form" class="manage-form">
+      <input type="hidden" id="edit-index" value="-1">
+      <input type="text" id="f-naam" placeholder="Naam (bijv. Jan Peeters)" required>
+      <input type="date" id="f-datum" required>
+      <select id="f-type">
+        <option value="verjaardag">🎂 Verjaardag</option>
+        <option value="huwelijk">🎉 Huwelijk</option>
+        <option value="speciaal">⭐ Speciaal (terugkerend)</option>
+        <option value="eenmalig">📅 Eenmalig event</option>
+      </select>
+      <input type="number" id="f-threshold" placeholder="Dagen vooraf (7)" min="0" max="365" value="7">
+      <input type="text" id="f-icoon" placeholder="Icoon (optioneel, bijv. 🎁)">
+      <input type="text" id="f-notitie" placeholder="Notitie (optioneel)">
+      <div class="form-actions">
+        <button type="submit" id="f-submit-btn">➕ Toevoegen</button>
+        <button type="button" id="f-cancel-btn" class="btn-sec" style="display:none;">Annuleren</button>
+      </div>
+    </form>
+
+    <div class="manage-list" id="manage-list"></div>
+
+    <div class="manage-footer">
+      <button type="button" id="save-ha-btn">💾 Opslaan naar HA</button>
+      <button type="button" id="download-csv-btn" class="btn-sec">⬇️ Download CSV</button>
+    </div>
+    <div id="manage-status" class="manage-status"></div>
+  </div>
+</div>
 
 <script src="js/common.js"></script>
 <script src="js/dash-kalender.js"></script>

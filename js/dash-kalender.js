@@ -1,6 +1,7 @@
 const HA_URL = window.location.origin.startsWith('http') && window.location.hostname !== '' && window.location.hostname !== 'localhost'
   ? window.location.origin : 'http://192.168.0.220:8123';
 const THEME_KEY = 'hass_dashboard_theme';
+const MANUAL_TOKEN_KEY = 'hass_manual_token';
 const DEFAULT_THRESHOLD = 7;
 
 function applyTheme(m) {
@@ -26,13 +27,10 @@ const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', '
 function parseDateParts(raw) {
   if (!raw) return null;
   const clean = String(raw).trim().split('T')[0];
-  // YYYY-MM-DD
   let m = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
   if (m) return { y: parseInt(m[1], 10), m: parseInt(m[2], 10), d: parseInt(m[3], 10) };
-  // DD-MM-YYYY of DD/MM/YYYY
   m = clean.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
   if (m) return { y: parseInt(m[3], 10), m: parseInt(m[2], 10), d: parseInt(m[1], 10) };
-  // MM-DD (zonder jaar)
   m = clean.match(/^(\d{1,2})[-/](\d{1,2})$/);
   if (m) return { y: 1900, m: parseInt(m[1], 10), d: parseInt(m[2], 10) };
   return null;
@@ -89,25 +87,10 @@ function parseCSV(text) {
 }
 
 async function loadCalendarData() {
-  const bust = `?t=${Date.now()}`;
-  // 1. Probeer eerst CSV
-  try {
-    const resCsv = await fetch(`assets/kalender.csv${bust}`);
-    if (resCsv.ok) {
-      const text = await resCsv.text();
-      return { source: 'CSV (assets/kalender.csv)', items: parseCSV(text) };
-    }
-  } catch (e) {}
-
-  // 2. Alternatief: JSON
-  const resJson = await fetch(`assets/kalender.json${bust}`);
-  if (resJson.ok) {
-    const data = await resJson.json();
-    const list = Array.isArray(data) ? data : (data.events || data.items || []);
-    return { source: 'JSON (assets/kalender.json)', items: list };
-  }
-
-  throw new Error('Geen kalender.csv of kalender.json gevonden in assets/');
+  const resCsv = await fetch(`assets/kalender.csv?t=${Date.now()}`);
+  if (!resCsv.ok) throw new Error(`assets/kalender.csv niet gevonden (HTTP ${resCsv.status})`);
+  const text = await resCsv.text();
+  return parseCSV(text);
 }
 
 function computeEvent(raw) {
@@ -137,7 +120,7 @@ function computeEvent(raw) {
   }
 
   const daysNum = Math.round((targetDate - today) / 86400000);
-  if (!recurring && daysNum < 0) return null; // Eenmalige events in het verleden verbergen
+  if (!recurring && daysNum < 0) return null;
 
   const years = parts.y > 1901 ? (targetDate.getFullYear() - parts.y) : null;
   const thresholdVal = parseInt(raw.threshold ?? raw.drempel ?? raw.alarm_dagen, 10);
@@ -207,28 +190,65 @@ function buildMetaLines(i) {
   return `${l1}<br>${l2}`;
 }
 
+let rawRows = [];
+let computedItems = [];
+let activeFilter = 'all';
+
+function renderAllGrid() {
+  const filtered = computedItems.filter(i => {
+    if (activeFilter === 'all') return true;
+    if (activeFilter === 'verjaardag') return i.isBirthday;
+    if (activeFilter === 'huwelijk') return i.isWedding;
+    if (activeFilter === 'event') return !i.isBirthday && !i.isWedding;
+    return true;
+  });
+
+  const grid = document.getElementById('all-grid');
+  if (filtered.length === 0) {
+    grid.innerHTML = '<div class="empty-msg">Geen events in deze categorie</div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map(i => {
+    const defaultIco = i.isBirthday ? '🎂' : i.isWedding ? '🎉' : i.recurring ? '⭐' : '📅';
+    const when = i.daysNum === 0 ? 'Vandaag!' : i.daysNum === 1 ? 'Morgen' : `${i.daysNum} d`;
+    const cls = i.daysNum === 0 ? 'today' : i.daysNum <= i.threshold ? 'soon' : '';
+    return `<div class="anniv-item ${cls}">
+      <div class="anniv-left">${renderIco(i, defaultIco)}<div><div class="anniv-name">${i.name}</div><div class="anniv-meta">${buildMetaLines(i)}</div></div></div>
+      <span class="days-badge">${when}</span>
+    </div>`;
+  }).join('');
+}
+
+document.getElementById('filter-bar').addEventListener('click', (e) => {
+  const btn = e.target.closest('.filter-btn');
+  if (!btn) return;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  activeFilter = btn.dataset.filter;
+  renderAllGrid();
+});
+
 async function refresh() {
   const pill = document.getElementById('conn-pill'), dot = document.getElementById('conn-dot');
   try {
-    const { source, items: rawItems } = await loadCalendarData();
+    rawRows = await loadCalendarData();
     pill.textContent = 'LIVE'; pill.classList.remove('error'); dot.style.background = 'var(--ok)';
-    document.getElementById('status-sub').textContent = `Bron: ${source}`;
+    document.getElementById('status-sub').textContent = 'Bron: assets/kalender.csv';
 
-    const items = rawItems
+    computedItems = rawRows
       .map(computeEvent)
       .filter(Boolean)
       .sort((a, b) => a.daysNum - b.daysNum || a.name.localeCompare(b.name));
 
-    const bdayCount = items.filter(i => i.isBirthday).length;
-    const wedCount = items.filter(i => i.isWedding).length;
-    const otherCount = items.length - bdayCount - wedCount;
+    const bdayCount = computedItems.filter(i => i.isBirthday).length;
+    const wedCount = computedItems.filter(i => i.isWedding).length;
+    const otherCount = computedItems.length - bdayCount - wedCount;
     document.getElementById('total-count').innerHTML =
-      `<span class="cnt-line">🎂 ${bdayCount} verjaardagen</span><span class="sep"> • </span>` +
-      `<span class="cnt-line">🎉 ${wedCount} huwelijken</span><span class="sep"> • </span>` +
-      `<span class="cnt-line">📅 ${otherCount} events</span>`;
+      `<span class="label-full"><span class="cnt-line">🎂 ${bdayCount} verjaardagen</span><span class="sep"> • </span><span class="cnt-line">🎉 ${wedCount} huwelijken</span><span class="sep"> • </span><span class="cnt-line">📅 ${otherCount} events</span></span>` +
+      `<span class="label-short">🎂 ${bdayCount} • 🎉 ${wedCount} • 📅 ${otherCount}</span>`;
 
-    // Aankomend binnen threshold
-    const upcoming = items.filter(i => i.daysNum >= 0 && i.daysNum <= i.threshold);
+    const upcoming = computedItems.filter(i => i.daysNum >= 0 && i.daysNum <= i.threshold);
     document.getElementById('upcoming-count').textContent = `${upcoming.length} actief`;
     const upWrap = document.getElementById('upcoming-wrap');
 
@@ -246,21 +266,155 @@ async function refresh() {
       }).join('')}</div>`;
     }
 
-    // Alle events
-    document.getElementById('all-grid').innerHTML = items.map(i => {
-      const defaultIco = i.isBirthday ? '🎂' : i.isWedding ? '🎉' : i.recurring ? '⭐' : '📅';
-      const when = i.daysNum === 0 ? 'Vandaag!' : i.daysNum === 1 ? 'Morgen' : `${i.daysNum} d`;
-      const cls = i.daysNum === 0 ? 'today' : i.daysNum <= i.threshold ? 'soon' : '';
-      return `<div class="anniv-item ${cls}">
-        <div class="anniv-left">${renderIco(i, defaultIco)}<div><div class="anniv-name">${i.name}</div><div class="anniv-meta">${buildMetaLines(i)}</div></div></div>
-        <span class="days-badge">${when}</span>
-      </div>`;
-    }).join('');
+    renderAllGrid();
   } catch (e) {
     pill.textContent = 'OFFLINE'; pill.classList.add('error'); dot.style.background = 'var(--alert)';
     document.getElementById('status-sub').textContent = `Fout: ${e.message}`;
   }
 }
 
+// --- Home Assistant Admin Check & Beheer Modal ---
+function getAuthToken() {
+  const manual = localStorage.getItem(MANUAL_TOKEN_KEY);
+  if (manual) return manual;
+  try {
+    const raw = localStorage.getItem('hassTokens') || (window.parent && window.parent.localStorage && window.parent.localStorage.getItem('hassTokens'));
+    if (raw) { const p = JSON.parse(raw); if (p && p.access_token) return p.access_token; }
+  } catch (e) {}
+  return null;
+}
+
+function checkHAAdmin() {
+  const token = getAuthToken();
+  if (!token) return;
+  const wsUrl = HA_URL.replace(/^http/, 'ws') + '/api/websocket';
+  try {
+    const ws = new WebSocket(wsUrl);
+    ws.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === 'auth_required') {
+        ws.send(JSON.stringify({ type: 'auth', access_token: token }));
+      } else if (msg.type === 'auth_ok') {
+        ws.send(JSON.stringify({ id: 1, type: 'auth/current_user' }));
+      } else if (msg.id === 1 && msg.success && msg.result) {
+        if (msg.result.is_admin) {
+          document.getElementById('manage-btn').style.display = 'inline-block';
+        }
+        ws.close();
+      } else if (msg.type === 'auth_invalid') {
+        ws.close();
+      }
+    };
+  } catch (e) {}
+}
+
+function renderManageList() {
+  const list = document.getElementById('manage-list');
+  if (rawRows.length === 0) {
+    list.innerHTML = '<div class="empty-msg">Geen events in lijst</div>';
+    return;
+  }
+  list.innerHTML = rawRows.map((r, idx) => `
+    <div class="manage-row">
+      <div><strong>${r.naam || ''}</strong> <span style="opacity:0.7;">(${r.datum || ''} • ${r.type || 'speciaal'})</span></div>
+      <div class="manage-row-actions">
+        <button type="button" onclick="window.editRow(${idx})">✏️</button>
+        <button type="button" onclick="window.deleteRow(${idx})">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+window.editRow = (idx) => {
+  const r = rawRows[idx];
+  document.getElementById('edit-index').value = idx;
+  document.getElementById('f-naam').value = r.naam || '';
+  document.getElementById('f-datum').value = (r.datum || '').slice(0, 10);
+  document.getElementById('f-type').value = r.type || 'speciaal';
+  document.getElementById('f-threshold').value = r.threshold || '7';
+  document.getElementById('f-icoon').value = r.icoon || '';
+  document.getElementById('f-notitie').value = r.notitie || '';
+  document.getElementById('f-submit-btn').textContent = '💾 Bijwerken';
+  document.getElementById('f-cancel-btn').style.display = 'inline-block';
+};
+
+window.deleteRow = (idx) => {
+  rawRows.splice(idx, 1);
+  renderManageList();
+};
+
+document.getElementById('f-cancel-btn').addEventListener('click', () => {
+  document.getElementById('event-form').reset();
+  document.getElementById('edit-index').value = '-1';
+  document.getElementById('f-submit-btn').textContent = '➕ Toevoegen';
+  document.getElementById('f-cancel-btn').style.display = 'none';
+});
+
+document.getElementById('event-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const idx = parseInt(document.getElementById('edit-index').value, 10);
+  const typeVal = document.getElementById('f-type').value;
+  const row = {
+    naam: document.getElementById('f-naam').value.trim(),
+    datum: document.getElementById('f-datum').value,
+    type: typeVal,
+    herhalend: typeVal === 'eenmalig' ? 'false' : 'true',
+    threshold: document.getElementById('f-threshold').value || '7',
+    icoon: document.getElementById('f-icoon').value.trim(),
+    notitie: document.getElementById('f-notitie').value.trim()
+  };
+  if (idx >= 0) rawRows[idx] = row;
+  else rawRows.push(row);
+  document.getElementById('f-cancel-btn').click();
+  renderManageList();
+});
+
+function buildCSVContent() {
+  const esc = (v) => {
+    const s = String(v ?? '');
+    return (s.includes(';') || s.includes('"') || s.includes('\n')) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const header = 'naam;datum;type;herhalend;threshold;icoon;notitie';
+  const lines = rawRows.map(r => [r.naam, r.datum, r.type, r.herhalend ?? 'true', r.threshold ?? '7', r.icoon ?? '', r.notitie ?? ''].map(esc).join(';'));
+  return [header, ...lines].join('\n') + '\n';
+}
+
+document.getElementById('download-csv-btn').addEventListener('click', () => {
+  const blob = new Blob([buildCSVContent()], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'kalender.csv';
+  a.click();
+});
+
+document.getElementById('save-ha-btn').addEventListener('click', async () => {
+  const statusEl = document.getElementById('manage-status');
+  const token = getAuthToken();
+  if (!token) { statusEl.textContent = '❌ Geen Home Assistant token gevonden.'; return; }
+  statusEl.textContent = '⏳ Opslaan naar Home Assistant...';
+  try {
+    const res = await fetch(`${HA_URL}/api/services/shell_command/save_kalender_csv`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: buildCSVContent() })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    statusEl.textContent = '✅ Opgeslagen in Home Assistant!';
+    refresh();
+  } catch (e) {
+    statusEl.textContent = `❌ Opslaan mislukt (${e.message}). Gebruik Download CSV als alternatief.`;
+  }
+});
+
+document.getElementById('manage-btn').addEventListener('click', () => {
+  renderManageList();
+  document.getElementById('manage-status').textContent = '';
+  document.getElementById('manage-modal').classList.add('open');
+});
+document.getElementById('manage-close-btn').addEventListener('click', () => {
+  document.getElementById('manage-modal').classList.remove('open');
+});
+
 refresh();
+checkHAAdmin();
 setInterval(refresh, 60000);
