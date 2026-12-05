@@ -114,7 +114,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       // Binnenkort uit assets/kalender.csv (binnen threshold)
       const annivEl = document.getElementById('anniv-banner');
       try {
-        const csvRes = await fetch(`assets/kalender.csv?t=${Date.now()}`);
+        const csvRes = await fetch(`assets/kalender.csv?t=${Date.now()}`, { cache: 'no-store' });
         if (csvRes.ok) {
           const csvText = await csvRes.text();
           const lines = csvText.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim() !== '');

@@ -87,7 +87,7 @@ function parseCSV(text) {
 }
 
 async function loadCalendarData() {
-  const resCsv = await fetch(`assets/kalender.csv?t=${Date.now()}`);
+  const resCsv = await fetch(`assets/kalender.csv?t=${Date.now()}`, { cache: 'no-store' });
   if (!resCsv.ok) throw new Error(`assets/kalender.csv niet gevonden (HTTP ${resCsv.status})`);
   const text = await resCsv.text();
   return parseCSV(text);
