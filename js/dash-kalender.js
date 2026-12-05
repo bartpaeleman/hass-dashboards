@@ -100,7 +100,7 @@ function computeEvent(raw, rawIndex) {
   const typeRaw = (raw.type || raw.categorie || 'speciaal').trim().toLowerCase();
   const isBirthday = ['verjaardag', 'birthday'].includes(typeRaw);
   const isWedding = ['huwelijk', 'huwelijksverjaardag', 'wedding'].includes(typeRaw);
-  const isOneTime = ['eenmalig', 'onetime', 'one-time', 'event'].includes(typeRaw);
+  const isOneTime = ['eenmalig', 'eenmalig event', 'onetime', 'one-time', 'event'].includes(typeRaw);
   const recurring = parseBool(raw.herhalend ?? raw.recurring, !isOneTime);
 
   const parts = parseDateParts(raw.datum || raw.date);

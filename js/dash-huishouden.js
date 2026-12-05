@@ -146,7 +146,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
               else if (m) { da = +m[1]; mo = +m[2]; y = +m[3]; }
               else { const m2 = rawD.match(/^(\d{1,2})[-/](\d{1,2})$/); if (!m2) continue; mo = +m2[1]; da = +m2[2]; }
               const tRaw = (r.type || 'speciaal').toLowerCase();
-              const rec = !['eenmalig', 'onetime', 'one-time', 'event'].includes(tRaw) && !['false', 'nee', 'no', '0'].includes(String(r.herhalend ?? '').toLowerCase());
+              const rec = !['eenmalig', 'eenmalig event', 'onetime', 'one-time', 'event'].includes(tRaw) && !['false', 'nee', 'no', '0'].includes(String(r.herhalend ?? '').toLowerCase());
               let target = rec ? new Date(today.getFullYear(), mo - 1, da) : new Date(y, mo - 1, da);
               if (rec && target < today) target = new Date(today.getFullYear() + 1, mo - 1, da);
               const days = Math.round((target - today) / 86400000);
