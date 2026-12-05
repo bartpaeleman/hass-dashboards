@@ -437,10 +437,12 @@ document.getElementById('save-ha-btn').addEventListener('click', async () => {
   if (!token) { statusEl.textContent = '❌ Geen Home Assistant token gevonden.'; return; }
   statusEl.textContent = '⏳ Opslaan naar Home Assistant...';
   try {
+    const csvText = buildCSVContent();
+    const contentB64 = btoa(unescape(encodeURIComponent(csvText)));
     const res = await fetch(`${HA_URL}/api/services/shell_command/save_kalender_csv`, {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content: buildCSVContent(), path: csvPath })
+      body: JSON.stringify({ content: csvText, content_b64: contentB64, path: csvPath })
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     statusEl.textContent = '✅ Opgeslagen in Home Assistant!';
