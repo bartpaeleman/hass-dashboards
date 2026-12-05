@@ -2,7 +2,12 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
   ? window.location.origin : 'http://192.168.0.220:8123';
 const THEME_KEY = 'hass_dashboard_theme';
 const MANUAL_TOKEN_KEY = 'hass_manual_token';
+const CSV_PATH_KEY = 'hass_kalender_csv_path';
 const DEFAULT_THRESHOLD = 7;
+
+function getCsvPath() {
+  return localStorage.getItem(CSV_PATH_KEY) || 'assets/kalender.csv';
+}
 
 function applyTheme(m) {
   const r = document.documentElement, b = document.getElementById('theme-toggle');
@@ -87,8 +92,9 @@ function parseCSV(text) {
 }
 
 async function loadCalendarData() {
-  const resCsv = await fetch(`assets/kalender.csv?t=${Date.now()}`);
-  if (!resCsv.ok) throw new Error(`assets/kalender.csv niet gevonden (HTTP ${resCsv.status})`);
+  const path = getCsvPath();
+  const resCsv = await fetch(`${path}?t=${Date.now()}`);
+  if (!resCsv.ok) throw new Error(`${path} niet gevonden (HTTP ${resCsv.status})`);
   const text = await resCsv.text();
   return parseCSV(text);
 }
@@ -425,6 +431,8 @@ document.getElementById('download-csv-btn').addEventListener('click', () => {
 
 document.getElementById('save-ha-btn').addEventListener('click', async () => {
   const statusEl = document.getElementById('manage-status');
+  const csvPath = document.getElementById('f-csv-path').value.trim() || 'assets/kalender.csv';
+  localStorage.setItem(CSV_PATH_KEY, csvPath);
   const token = getAuthToken();
   if (!token) { statusEl.textContent = '❌ Geen Home Assistant token gevonden.'; return; }
   statusEl.textContent = '⏳ Opslaan naar Home Assistant...';
@@ -432,7 +440,7 @@ document.getElementById('save-ha-btn').addEventListener('click', async () => {
     const res = await fetch(`${HA_URL}/api/services/shell_command/save_kalender_csv`, {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content: buildCSVContent() })
+      body: JSON.stringify({ content: buildCSVContent(), path: csvPath })
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     statusEl.textContent = '✅ Opgeslagen in Home Assistant!';
@@ -444,6 +452,7 @@ document.getElementById('save-ha-btn').addEventListener('click', async () => {
 
 document.getElementById('manage-btn').addEventListener('click', () => {
   renderManageList();
+  document.getElementById('f-csv-path').value = getCsvPath();
   document.getElementById('manage-status').textContent = '';
   document.getElementById('manage-modal').classList.add('open');
 });
