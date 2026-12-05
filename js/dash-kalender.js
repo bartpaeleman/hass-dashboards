@@ -255,7 +255,6 @@ async function refresh() {
       `<span class="label-short">🎂 ${bdayCount} • 🎉 ${wedCount} • 📅 ${otherCount}</span>`;
 
     const upcoming = computedItems.filter(i => i.daysNum >= 0 && i.daysNum <= i.threshold);
-    document.getElementById('upcoming-count').textContent = `${upcoming.length} actief`;
     const upWrap = document.getElementById('upcoming-wrap');
 
     if (upcoming.length === 0) {
