@@ -272,3 +272,21 @@
 .anniv-item.admin-clickable {
   cursor: pointer;
 }
+
+/* Contrasterende days-badge per event-type */
+.anniv-item.type-huwelijk .days-badge {
+  background: #d97706 !important;
+  color: #ffffff !important;
+}
+.anniv-item.type-verjaardag .days-badge {
+  background: #475569 !important;
+  color: #ffffff !important;
+}
+.anniv-item.type-speciaal .days-badge {
+  background: #16a34a !important;
+  color: #ffffff !important;
+}
+.anniv-item.type-eenmalig .days-badge {
+  background: #0284c7 !important;
+  color: #ffffff !important;
+}
