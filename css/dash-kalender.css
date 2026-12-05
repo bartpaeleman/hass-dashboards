@@ -290,3 +290,9 @@
   background: #0284c7 !important;
   color: #ffffff !important;
 }
+
+.manage-row.editing {
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid var(--info, #38bdf8);
+  border-radius: 8px;
+}

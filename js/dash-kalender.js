@@ -366,8 +366,13 @@ function renderManageList() {
     list.innerHTML = '<div class="empty-msg">Geen events in lijst</div>';
     return;
   }
-  list.innerHTML = rawRows.map((r, idx) => `
-    <div class="manage-row">
+  const activeIdx = parseInt(document.getElementById('edit-index').value, 10);
+  const sorted = rawRows
+    .map((r, idx) => ({ r, idx }))
+    .sort((a, b) => (a.r.naam || '').localeCompare(b.r.naam || '', 'nl', { sensitivity: 'base' }));
+
+  list.innerHTML = sorted.map(({ r, idx }) => `
+    <div class="manage-row ${idx === activeIdx ? 'editing' : ''}" data-idx="${idx}">
       <div><strong>${r.naam || ''}</strong> <span style="opacity:0.7;">(${r.datum || ''} • ${r.type || 'speciaal'})</span></div>
       <div class="manage-row-actions">
         <button type="button" onclick="window.editRow(${idx})">✏️</button>
@@ -375,10 +380,14 @@ function renderManageList() {
       </div>
     </div>
   `).join('');
+
+  const activeEl = list.querySelector('.manage-row.editing');
+  if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
 }
 
 window.editRow = (idx) => {
   const r = rawRows[idx];
+  if (!r) return;
   document.getElementById('edit-index').value = idx;
   document.getElementById('f-naam').value = r.naam || '';
   document.getElementById('f-datum').value = (r.datum || '').slice(0, 10);
@@ -387,19 +396,34 @@ window.editRow = (idx) => {
   document.getElementById('f-icoon').value = r.icoon || '';
   document.getElementById('f-notitie').value = r.notitie || '';
   document.getElementById('f-submit-btn').textContent = '💾 Bijwerken';
+  document.getElementById('f-delete-btn').style.display = 'inline-block';
   document.getElementById('f-cancel-btn').style.display = 'inline-block';
+  renderManageList();
 };
 
 window.deleteRow = (idx) => {
+  const activeIdx = parseInt(document.getElementById('edit-index').value, 10);
   rawRows.splice(idx, 1);
-  renderManageList();
+  if (activeIdx === idx) {
+    document.getElementById('f-cancel-btn').click();
+  } else {
+    if (activeIdx > idx) document.getElementById('edit-index').value = activeIdx - 1;
+    renderManageList();
+  }
 };
+
+document.getElementById('f-delete-btn').addEventListener('click', () => {
+  const idx = parseInt(document.getElementById('edit-index').value, 10);
+  if (idx >= 0) window.deleteRow(idx);
+});
 
 document.getElementById('f-cancel-btn').addEventListener('click', () => {
   document.getElementById('event-form').reset();
   document.getElementById('edit-index').value = '-1';
   document.getElementById('f-submit-btn').textContent = '➕ Toevoegen';
+  document.getElementById('f-delete-btn').style.display = 'none';
   document.getElementById('f-cancel-btn').style.display = 'none';
+  renderManageList();
 });
 
 document.getElementById('event-form').addEventListener('submit', (e) => {
