@@ -277,14 +277,36 @@ async function refresh() {
 function getAuthToken() {
   const manual = localStorage.getItem(MANUAL_TOKEN_KEY);
   if (manual) return manual;
-  try {
-    const raw = localStorage.getItem('hassTokens') || (window.parent && window.parent.localStorage && window.parent.localStorage.getItem('hassTokens'));
-    if (raw) { const p = JSON.parse(raw); if (p && p.access_token) return p.access_token; }
-  } catch (e) {}
+  const stores = [localStorage];
+  try { if (window.parent && window.parent.localStorage) stores.push(window.parent.localStorage); } catch (e) {}
+  try { if (window.top && window.top.localStorage) stores.push(window.top.localStorage); } catch (e) {}
+  for (const s of stores) {
+    try {
+      const raw = s.getItem('hassTokens');
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && p.access_token) return p.access_token;
+      }
+    } catch (e) {}
+  }
   return null;
 }
 
+function showManageBtn() {
+  document.getElementById('manage-btn').style.display = 'inline-block';
+}
+
 function checkHAAdmin() {
+  // 1. Directe check via Home Assistant parent/top frame (werkt in Lovelace panels/iframes)
+  try {
+    const haEl = window.parent?.document?.querySelector('home-assistant') || window.top?.document?.querySelector('home-assistant');
+    if (haEl && haEl.hass && haEl.hass.user) {
+      if (haEl.hass.user.is_admin) showManageBtn();
+      return;
+    }
+  } catch (e) {}
+
+  // 2. Fallback via WebSocket auth/current_user met token
   const token = getAuthToken();
   if (!token) return;
   const wsUrl = HA_URL.replace(/^http/, 'ws') + '/api/websocket';
@@ -297,9 +319,7 @@ function checkHAAdmin() {
       } else if (msg.type === 'auth_ok') {
         ws.send(JSON.stringify({ id: 1, type: 'auth/current_user' }));
       } else if (msg.id === 1 && msg.success && msg.result) {
-        if (msg.result.is_admin) {
-          document.getElementById('manage-btn').style.display = 'inline-block';
-        }
+        if (msg.result.is_admin) showManageBtn();
         ws.close();
       } else if (msg.type === 'auth_invalid') {
         ws.close();
@@ -307,6 +327,22 @@ function checkHAAdmin() {
     };
   } catch (e) {}
 }
+
+document.getElementById('token-reset-btn').addEventListener('click', () => {
+  document.getElementById('token-error').style.display = 'none';
+  document.getElementById('token-modal').classList.add('open');
+});
+document.getElementById('token-close-btn').addEventListener('click', () => {
+  document.getElementById('token-modal').classList.remove('open');
+});
+document.getElementById('token-save-btn').addEventListener('click', () => {
+  const val = document.getElementById('token-input').value.trim();
+  if (!val) return;
+  localStorage.setItem(MANUAL_TOKEN_KEY, val);
+  document.getElementById('token-input').value = '';
+  document.getElementById('token-modal').classList.remove('open');
+  checkHAAdmin();
+});
 
 function renderManageList() {
   const list = document.getElementById('manage-list');

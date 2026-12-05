@@ -20,6 +20,7 @@
   <div class="header-meta">
     <button class="theme-btn" id="manage-btn" style="display:none;" title="Kalender events beheren (Admin)">⚙️ Beheren</button>
     <button class="theme-btn" id="theme-toggle">🌓 Auto</button>
+    <button class="theme-btn" id="token-reset-btn" title="HA Toegangstoken instellen">🔑</button>
     <span class="status-pill" id="conn-pill">LIVE</span>
     <span class="clock" id="clock">--:--:--</span>
   </div>
@@ -84,6 +85,19 @@
       <button type="button" id="download-csv-btn" class="btn-sec">⬇️ Download CSV</button>
     </div>
     <div id="manage-status" class="manage-status"></div>
+  </div>
+</div>
+
+<div class="token-modal" id="token-modal">
+  <div class="token-box">
+    <h2>Home Assistant Toegangstoken</h2>
+    <p>Plak eenmalig een <strong>Langlevend toegangstoken</strong> (Profiel → Beveiliging in Home Assistant) om beheerrechten te verifiëren.</p>
+    <input type="password" id="token-input" placeholder="Plak hier je Long-Lived Access Token..." autocomplete="off">
+    <div id="token-error" style="color: var(--alert); font-size: 0.8rem; margin-bottom: 10px; display: none;"></div>
+    <div style="display:flex; gap:8px;">
+      <button id="token-save-btn">Opslaan &amp; Controleren</button>
+      <button type="button" id="token-close-btn" class="btn-sec">Sluiten</button>
+    </div>
   </div>
 </div>
 
