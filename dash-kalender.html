@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HASS Kalender &amp; Jubilea</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/dash-kalender.css?v=2">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-dot" id="conn-dot"></div>
+    <div>
+      <h1>HASS Kalender &amp; Jubilea</h1>
+      <span id="status-sub">Laden...</span>
+    </div>
+  </div>
+  <div class="header-meta">
+    <button class="theme-btn" id="manage-btn" style="display:none;" title="Kalender events beheren (Admin)">⚙️ Beheren</button>
+    <button class="theme-btn" id="theme-toggle">🌓 Auto</button>
+    <button class="theme-btn" id="token-reset-btn" title="HA Toegangstoken instellen">🔑</button>
+    <span class="status-pill" id="conn-pill">LIVE</span>
+    <span class="clock" id="clock">--:--:--</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <div class="card-title">
+      <span><span class="label-full">🔔 Aankomende Events &amp; Alarmen</span><span class="label-short">🔔 Aankomend</span></span>
+      <span id="upcoming-count">—</span>
+    </div>
+    <div id="upcoming-wrap"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span><span class="label-full">📋 Alle Kalender Events</span><span class="label-short">📋 Kalender</span></span>
+      <span id="total-count">—</span>
+    </div>
+    <div class="filter-bar" id="filter-bar">
+      <button class="filter-btn active" data-filter="all">Alles</button>
+      <button class="filter-btn" data-filter="verjaardag">🎂 Verjaardagen</button>
+      <button class="filter-btn" data-filter="huwelijk">🎉 Huwelijken</button>
+      <button class="filter-btn" data-filter="event">📅 Events</button>
+    </div>
+    <div class="anniv-grid" id="all-grid"></div>
+  </section>
+</main>
+
+<!-- Beheer Modal (alleen voor HA Admins) -->
+<div class="token-modal" id="manage-modal">
+  <div class="token-box manage-box">
+    <div class="manage-header">
+      <h2>⚙️ Kalender Events Beheren</h2>
+      <button class="theme-btn" id="manage-close-btn">✕</button>
+    </div>
+    <p class="manage-hint">Voeg events toe, pas ze aan of verwijder ze. Klik op <strong>Opslaan naar HA</strong> (vereist <code>shell_command.save_kalender_csv</code>) of <strong>Download CSV</strong>.</p>
+
+    <form id="event-form" class="manage-form">
+      <input type="hidden" id="edit-index" value="-1">
+      <input type="text" id="f-naam" placeholder="Naam (bijv. Jan Peeters)" required>
+      <input type="date" id="f-datum" required>
+      <select id="f-type">
+        <option value="verjaardag">🎂 Verjaardag</option>
+        <option value="huwelijk">🎉 Huwelijk</option>
+        <option value="speciaal">⭐ Speciaal (terugkerend)</option>
+        <option value="eenmalig">📅 Eenmalig event</option>
+      </select>
+      <input type="number" id="f-threshold" placeholder="Dagen vooraf (7)" min="0" max="365" value="7">
+      <input type="text" id="f-icoon" placeholder="Icoon (optioneel, bijv. 🎁)">
+      <input type="text" id="f-notitie" placeholder="Notitie (optioneel)">
+      <div class="form-actions">
+        <button type="submit" id="f-submit-btn">➕ Toevoegen</button>
+        <button type="button" id="f-cancel-btn" class="btn-sec" style="display:none;">Annuleren</button>
+      </div>
+    </form>
+
+    <div class="manage-list" id="manage-list"></div>
+
+    <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px; font-size:0.82rem;">
+      <label for="f-csv-path" style="white-space:nowrap; opacity:0.85;">📁 CSV-pad:</label>
+      <input type="text" id="f-csv-path" placeholder="/local/assets/kalender.csv" style="flex:1; padding:6px 10px; border-radius:8px; border:1px solid var(--border, rgba(255,255,255,0.15)); background:var(--bg, #0f172a); color:var(--text, #e2e8f0); font-size:0.82rem;">
+    </div>
+
+    <div class="manage-footer">
+      <button type="button" id="save-ha-btn">💾 Opslaan naar HA</button>
+      <button type="button" id="download-csv-btn" class="btn-sec">⬇️ Download CSV</button>
+    </div>
+    <div id="manage-status" class="manage-status"></div>
+  </div>
+</div>
+
+<div class="token-modal" id="token-modal">
+  <div class="token-box">
+    <h2>Home Assistant Toegangstoken</h2>
+    <p>Plak eenmalig een <strong>Langlevend toegangstoken</strong> (Profiel → Beveiliging in Home Assistant) om beheerrechten te verifiëren.</p>
+    <input type="password" id="token-input" placeholder="Plak hier je Long-Lived Access Token..." autocomplete="off">
+    <div id="token-error" style="color: var(--alert); font-size: 0.8rem; margin-bottom: 10px; display: none;"></div>
+    <div style="display:flex; gap:8px;">
+      <button id="token-save-btn">Opslaan &amp; Controleren</button>
+      <button type="button" id="token-close-btn" class="btn-sec">Sluiten</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/common.js"></script>
+<script src="js/dash-kalender.js?v=2"></script>
+</body>
+</html>
