@@ -240,15 +240,20 @@
   .node-val {
     fill: var(--text);
     font-family: 'JetBrains Mono', monospace;
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 700;
     text-anchor: middle;
   }
 
   .node-sub {
     fill: var(--dim);
-    font-size: 11px;
+    font-size: 12px;
     text-anchor: middle;
+  }
+
+  @media (max-width: 768px) {
+    .node-val { font-size: 22px; }
+    .node-sub { font-size: 13px; }
   }
 
   /* ── KPI Grid ── */

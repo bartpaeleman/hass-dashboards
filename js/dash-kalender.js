@@ -87,13 +87,13 @@ function parseCSV(text) {
 }
 
 async function loadCalendarData() {
-  const resCsv = await fetch(`assets/kalender.csv?t=${Date.now()}`);
+  const resCsv = await fetch(`assets/kalender.csv?t=${Date.now()}`, { cache: 'no-store' });
   if (!resCsv.ok) throw new Error(`assets/kalender.csv niet gevonden (HTTP ${resCsv.status})`);
   const text = await resCsv.text();
   return parseCSV(text);
 }
 
-function computeEvent(raw) {
+function computeEvent(raw, rawIndex) {
   const name = (raw.naam || raw.name || '').trim();
   if (!name) return null;
 
@@ -127,6 +127,7 @@ function computeEvent(raw) {
   const threshold = isNaN(thresholdVal) ? DEFAULT_THRESHOLD : thresholdVal;
 
   return {
+    rawIndex,
     name,
     type: isBirthday ? 'verjaardag' : isWedding ? 'huwelijk' : recurring ? 'speciaal' : 'eenmalig',
     isBirthday,
@@ -193,6 +194,7 @@ function buildMetaLines(i) {
 let rawRows = [];
 let computedItems = [];
 let activeFilter = 'all';
+let isAdmin = false;
 
 function renderAllGrid() {
   const filtered = computedItems.filter(i => {
@@ -213,12 +215,25 @@ function renderAllGrid() {
     const defaultIco = i.isBirthday ? '🎂' : i.isWedding ? '🎉' : i.recurring ? '⭐' : '📅';
     const when = i.daysNum === 0 ? 'Vandaag!' : i.daysNum === 1 ? 'Morgen' : `${i.daysNum} d`;
     const cls = i.daysNum === 0 ? 'today' : i.daysNum <= i.threshold ? 'soon' : '';
-    return `<div class="anniv-item ${cls}">
+    const adminCls = isAdmin ? 'admin-clickable' : '';
+    return `<div class="anniv-item type-${i.type} ${cls} ${adminCls}" data-raw-idx="${i.rawIndex}">
       <div class="anniv-left">${renderIco(i, defaultIco)}<div><div class="anniv-name">${i.name}</div><div class="anniv-meta">${buildMetaLines(i)}</div></div></div>
       <span class="days-badge">${when}</span>
     </div>`;
   }).join('');
 }
+
+document.getElementById('all-grid').addEventListener('click', (e) => {
+  if (!isAdmin) return;
+  const item = e.target.closest('.anniv-item[data-raw-idx]');
+  if (!item) return;
+  const idx = parseInt(item.dataset.rawIdx, 10);
+  if (isNaN(idx)) return;
+  renderManageList();
+  window.editRow(idx);
+  document.getElementById('manage-status').textContent = '';
+  document.getElementById('manage-modal').classList.add('open');
+});
 
 document.getElementById('filter-bar').addEventListener('click', (e) => {
   const btn = e.target.closest('.filter-btn');
@@ -258,7 +273,7 @@ async function refresh() {
         const defaultIco = i.daysNum === 0 ? '🎉' : i.isBirthday ? '🎂' : i.isWedding ? '💍' : i.recurring ? '⭐' : '📅';
         const when = i.daysNum === 0 ? 'Vandaag!' : i.daysNum === 1 ? 'Morgen' : i.daysNum === 2 ? 'Overmorgen' : `Over ${i.daysNum} d`;
         const cls = i.daysNum === 0 ? 'today' : 'soon';
-        return `<div class="anniv-item ${cls}">
+        return `<div class="anniv-item type-${i.type} ${cls}">
           <div class="anniv-left">${renderIco(i, defaultIco)}<div><div class="anniv-name">${i.name}</div><div class="anniv-meta">${buildMetaLines(i)}</div></div></div>
           <span class="days-badge">${when}</span>
         </div>`;
@@ -292,7 +307,9 @@ function getAuthToken() {
 }
 
 function showManageBtn() {
+  isAdmin = true;
   document.getElementById('manage-btn').style.display = 'inline-block';
+  renderAllGrid();
 }
 
 function checkHAAdmin() {

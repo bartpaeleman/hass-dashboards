@@ -114,7 +114,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       // Binnenkort uit assets/kalender.csv (binnen threshold)
       const annivEl = document.getElementById('anniv-banner');
       try {
-        const csvRes = await fetch(`assets/kalender.csv?t=${Date.now()}`);
+        const csvRes = await fetch(`assets/kalender.csv?t=${Date.now()}`, { cache: 'no-store' });
         if (csvRes.ok) {
           const csvText = await csvRes.text();
           const lines = csvText.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim() !== '');
@@ -155,18 +155,26 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
               if (days >= 0 && days <= limit) {
                 const yrs = y > 1901 ? (target.getFullYear() - y) : null;
                 const ico = (r.icoon || '').trim() || (days === 0 ? '🎉' : tRaw === 'verjaardag' ? '🎂' : tRaw === 'huwelijk' ? '💍' : rec ? '⭐' : '📅');
-                upcoming.push({ name, days, yrs, ico, note: (r.notitie || '').trim() });
+                const evType = ['verjaardag', 'birthday'].includes(tRaw) ? 'verjaardag' : ['huwelijk', 'huwelijksverjaardag', 'wedding'].includes(tRaw) ? 'huwelijk' : rec ? 'speciaal' : 'eenmalig';
+                upcoming.push({ name, days, yrs, ico, evType, note: (r.notitie || '').trim() });
               }
             }
             upcoming.sort((a, b) => a.days - b.days || a.name.localeCompare(b.name));
           }
           if (upcoming.length > 0) {
+            const typeStyles = {
+              huwelijk: 'background:rgba(245,158,11,0.14);border:1px solid #d97706;',
+              verjaardag: 'background:rgba(148,163,184,0.16);border:1px solid #64748b;',
+              speciaal: 'background:rgba(34,197,94,0.14);border:1px solid #16a34a;',
+              eenmalig: 'background:rgba(56,189,248,0.14);border:1px solid #0284c7;'
+            };
             annivEl.style.display = 'block';
             annivEl.innerHTML = upcoming.map(a => {
               const when = a.days === 0 ? 'vandaag!' : a.days === 1 ? 'morgen' : a.days === 2 ? 'overmorgen' : `over ${a.days} d`;
               const col = a.days === 0 ? 'var(--alert, #ef4444)' : a.days <= 2 ? 'var(--warn, #f59e0b)' : 'var(--info, #38bdf8)';
               const extra = a.yrs !== null && a.yrs > 0 ? ` (${a.yrs}j)` : (a.note ? ` · ${a.note}` : '');
-              return `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap;">${a.ico} <strong>${a.name}</strong><span style="opacity:.8;font-size:.88em;">${extra}</span> <span style="color:${col};font-weight:700;">${when}</span></span>`;
+              const st = typeStyles[a.evType] || typeStyles.speciaal;
+              return `<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 6px 2px 0;padding:2px 8px;border-radius:999px;white-space:nowrap;${st}">${a.ico} <strong>${a.name}</strong><span style="opacity:.8;font-size:.88em;">${extra}</span> <span style="color:${col};font-weight:700;">${when}</span></span>`;
             }).join('');
           } else {
             annivEl.style.display = 'none';

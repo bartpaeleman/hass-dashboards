@@ -251,3 +251,42 @@
 .btn-danger:hover {
   background: #b91c1c !important;
 }
+
+/* Type kleuren (pastel achtergrond + donkerdere boord) */
+.anniv-item.type-huwelijk {
+  background: rgba(245, 158, 11, 0.14) !important;
+  border-color: #d97706 !important;
+}
+.anniv-item.type-verjaardag {
+  background: rgba(148, 163, 184, 0.16) !important;
+  border-color: #64748b !important;
+}
+.anniv-item.type-speciaal {
+  background: rgba(34, 197, 94, 0.14) !important;
+  border-color: #16a34a !important;
+}
+.anniv-item.type-eenmalig {
+  background: rgba(56, 189, 248, 0.14) !important;
+  border-color: #0284c7 !important;
+}
+.anniv-item.admin-clickable {
+  cursor: pointer;
+}
+
+/* Contrasterende days-badge per event-type */
+.anniv-item.type-huwelijk .days-badge {
+  background: #d97706 !important;
+  color: #ffffff !important;
+}
+.anniv-item.type-verjaardag .days-badge {
+  background: #475569 !important;
+  color: #ffffff !important;
+}
+.anniv-item.type-speciaal .days-badge {
+  background: #16a34a !important;
+  color: #ffffff !important;
+}
+.anniv-item.type-eenmalig .days-badge {
+  background: #0284c7 !important;
+  color: #ffffff !important;
+}
