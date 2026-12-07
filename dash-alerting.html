@@ -107,10 +107,13 @@
 
     <div class="control-row">
       <label>Wekkertijd</label>
-      <div style="display:flex; gap:6px; align-items:center;">
-        <select id="inp-wekker-uur" aria-label="Uur" style="width:70px;"></select>
-        <span style="font-weight:700;">:</span>
-        <select id="inp-wekker-min" aria-label="Minuut" style="width:70px;"></select>
+      <div style="display:flex; flex-direction:column; align-items:flex-end;">
+        <div style="display:flex; gap:6px; align-items:center;">
+          <select id="inp-wekker-uur" aria-label="Uur" style="width:70px;"></select>
+          <span style="font-weight:700;">:</span>
+          <select id="inp-wekker-min" aria-label="Minuut" style="width:70px;"></select>
+        </div>
+        <div id="wekker-next-info" style="font-size:0.72rem; color:var(--info); margin-top:4px;"></div>
       </div>
     </div>
 

@@ -97,13 +97,24 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     o.textContent = o.value;
     minSel.appendChild(o);
   }
-  function saveWekkerTijd() {
-    const hm = `${uurSel.value}:${minSel.value}`;
-    const hh = parseInt(uurSel.value, 10);
-    const mm = parseInt(minSel.value, 10);
+  let wekkerLockUntil = 0;
+  const DAYS_NL = ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
+  const MONTHS_NL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+  function updateWekkerInfo(targetDate, hm) {
+    const el = document.getElementById('wekker-next-info');
+    if (el) el.textContent = `⏰ ${DAYS_NL[targetDate.getDay()]} ${targetDate.getDate()} ${MONTHS_NL[targetDate.getMonth()]} ${targetDate.getFullYear()} om ${hm}`;
+  }
+  function getNextWekkerTarget(hh, mm) {
     const now = new Date();
     const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
     if (target <= now) target.setDate(target.getDate() + 1);
+    return target;
+  }
+  function saveWekkerTijd() {
+    wekkerLockUntil = Date.now() + 4000;
+    const hm = `${uurSel.value}:${minSel.value}`;
+    const target = getNextWekkerTarget(parseInt(uurSel.value, 10), parseInt(minSel.value, 10));
+    updateWekkerInfo(target, hm);
     const yyyy = target.getFullYear();
     const mo = String(target.getMonth() + 1).padStart(2, '0');
     const da = String(target.getDate()).padStart(2, '0');
@@ -250,9 +261,14 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
 
       const tVal = get('input_datetime.tijd_alarm');
       const tMatch = tVal && tVal.match(/(\d{2}):(\d{2})/);
-      if (tMatch && document.activeElement !== uurSel && document.activeElement !== minSel) {
+      if (tMatch && Date.now() > wekkerLockUntil && document.activeElement !== uurSel && document.activeElement !== minSel) {
         uurSel.value = tMatch[1];
         minSel.value = tMatch[2];
+        const dtMatch = tVal.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        const target = dtMatch
+          ? new Date(+dtMatch[1], +dtMatch[2] - 1, +dtMatch[3], +tMatch[1], +tMatch[2], 0)
+          : getNextWekkerTarget(+tMatch[1], +tMatch[2]);
+        updateWekkerInfo(target, `${tMatch[1]}:${tMatch[2]}`);
       }
     } catch (e) {
       pill.textContent = 'OFFLINE'; pill.classList.add('error'); dot.style.background = 'var(--alert)';
