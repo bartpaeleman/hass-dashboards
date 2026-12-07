@@ -220,12 +220,62 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     toggleLight(entityId);
   }
 
-  function openLightModal(entityId) {
-    if (!entityId.startsWith('light.')) return;
-    activeLightId = entityId;
-    const obj = latestMap[entityId] || {};
+  const collapsedSections = new Set();
+  function toggleSection(title) {
+    if (collapsedSections.has(title)) collapsedSections.delete(title);
+    else collapsedSections.add(title);
+    refresh();
+  }
+
+  async function toggleSectionLights(secIdx) {
+    const sec = SECTIONS[secIdx];
+    if (!sec) return;
+    const token = getAuthToken();
+    if (!token) return;
+    const anyOn = sec.items.some(it => latestMap[it.id]?.state === 'on') || (sec.group && latestMap[sec.group]?.state === 'on');
+    const svc = anyOn ? 'turn_off' : 'turn_on';
+    const byDomain = {};
+    sec.items.forEach(it => {
+      const st = latestMap[it.id]?.state;
+      if (it.hideIfUnavail && (!st || st === 'unavailable' || st === 'unknown')) return;
+      const dom = it.id.split('.')[0];
+      if (!byDomain[dom]) byDomain[dom] = [];
+      byDomain[dom].push(it.id);
+    });
+    for (const [dom, ids] of Object.entries(byDomain)) {
+      await fetch(`${HA_URL}/api/services/${dom}/${svc}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ entity_id: ids })
+      });
+    }
+    setTimeout(refresh, 350);
+  }
+
+  function startHoldSection(secIdx) {
+    holdTriggered = false;
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => {
+      holdTriggered = true;
+      const sec = SECTIONS[secIdx];
+      if (!sec) return;
+      const lightIds = sec.items.map(it => it.id).filter(id => id.startsWith('light.') && (!latestMap[id] || latestMap[id].state !== 'unavailable'));
+      if (lightIds.length > 0) openLightModal(lightIds, sec.title);
+    }, 450);
+  }
+
+  function handleSectionClick(secIdx) {
+    if (holdTriggered) { holdTriggered = false; return; }
+    toggleSectionLights(secIdx);
+  }
+
+  function openLightModal(entityIdOrList, customTitle) {
+    const ids = Array.isArray(entityIdOrList) ? entityIdOrList.filter(id => id.startsWith('light.')) : [entityIdOrList].filter(id => id && id.startsWith('light.'));
+    if (ids.length === 0) return;
+    activeLightId = ids.length === 1 ? ids[0] : ids;
+    const obj = latestMap[ids[0]] || {};
     const attrs = obj.attributes || {};
-    document.getElementById('lm-title').textContent = `💡 ${attrs.friendly_name || entityId}`;
+    document.getElementById('lm-title').textContent = customTitle ? `💡 ${customTitle}` : `💡 ${attrs.friendly_name || ids[0]}`;
 
     const modes = attrs.supported_color_modes || [];
     const hasBri = attrs.brightness !== undefined || modes.some(m => m !== 'onoff');
@@ -317,7 +367,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       pill.textContent = 'LIVE'; pill.classList.remove('error'); dot.style.background = 'var(--ok)';
       document.getElementById('status-sub').textContent = 'Verlichting & zones actief';
 
-      const html = SECTIONS.map(sec => {
+      const html = SECTIONS.map((sec, secIdx) => {
         if (sec.showIfOn && get(sec.showIfOn) !== 'on') return '';
         if (sec.showIfAvail && (!get(sec.showIfAvail) || get(sec.showIfAvail) === 'unavailable')) return '';
 
@@ -342,8 +392,13 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
         }).join('');
 
         const secCls = sec.isAuto ? 'card-auto' : (sec.title.includes('Zones') ? 'card-zones' : (anyOn ? 'card-active-warn' : ''));
-        return `<section class="card ${secCls}">
-          <div class="card-title"><span>${sec.title}</span></div>
+        const isCollapsed = collapsedSections.has(sec.title);
+        const safeTitle = sec.title.replace(/'/g, "\\'");
+        return `<section class="card ${secCls} ${isCollapsed ? 'collapsed' : ''}">
+          <div class="card-title">
+            <span class="sec-title-btn" onpointerdown="startHoldSection(${secIdx})" onpointerup="cancelHold()" onpointerleave="cancelHold()" oncontextmenu="event.preventDefault()" onclick="handleSectionClick(${secIdx})">${sec.title}</span>
+            <span class="sec-chevron" onclick="toggleSection('${safeTitle}')">${isCollapsed ? '▸' : '▾'}</span>
+          </div>
           <div class="${gridCls}">${btns}</div>
         </section>`;
       }).join('');

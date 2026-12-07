@@ -243,3 +243,23 @@
   background: rgba(245, 158, 11, 0.18);
   color: #b45309;
 }
+
+.sec-title-btn {
+  cursor: pointer;
+  flex: 1;
+  user-select: none;
+}
+.sec-chevron {
+  cursor: pointer;
+  padding: 2px 6px;
+  user-select: none;
+  font-size: 0.9rem;
+}
+.card.collapsed .btn-grid,
+.card.collapsed .btn-grid-3,
+.card.collapsed .btn-grid-4 {
+  display: none;
+}
+.card.collapsed .card-title {
+  margin-bottom: 0;
+}
