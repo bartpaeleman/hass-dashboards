@@ -84,8 +84,20 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
   });
 
   document.getElementById('inp-wekker-tijd').addEventListener('change', (e) => {
-    if (e.target.value && /^\d{2}:\d{2}/.test(e.target.value)) {
-      callService('input_datetime', 'set_datetime', { entity_id: 'input_datetime.tijd_alarm', time: e.target.value.slice(0, 5) + ':00' });
+    if (e.target.value && /(\d{2}:\d{2})/.test(e.target.value)) {
+      const hm = e.target.value.match(/(\d{2}:\d{2})/)[1];
+      const [hh, mm] = hm.split(':').map(Number);
+      const now = new Date();
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
+      if (target <= now) target.setDate(target.getDate() + 1);
+      const yyyy = target.getFullYear();
+      const mo = String(target.getMonth() + 1).padStart(2, '0');
+      const da = String(target.getDate()).padStart(2, '0');
+      const hasDate = latestMap['input_datetime.tijd_alarm']?.attributes?.has_date !== false;
+      const payload = hasDate
+        ? { entity_id: 'input_datetime.tijd_alarm', date: `${yyyy}-${mo}-${da}`, time: `${hm}:00` }
+        : { entity_id: 'input_datetime.tijd_alarm', time: `${hm}:00` };
+      callService('input_datetime', 'set_datetime', payload);
     }
   });
 
@@ -223,8 +235,9 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
 
       const timeInp = document.getElementById('inp-wekker-tijd');
       const tVal = get('input_datetime.tijd_alarm');
-      if (tVal && /^\d{2}:\d{2}/.test(tVal) && document.activeElement !== timeInp) {
-        timeInp.value = tVal.slice(0, 5);
+      const tMatch = tVal && tVal.match(/(\d{2}:\d{2})/);
+      if (tMatch && document.activeElement !== timeInp) {
+        timeInp.value = tMatch[1];
       }
     } catch (e) {
       pill.textContent = 'OFFLINE'; pill.classList.add('error'); dot.style.background = 'var(--alert)';
