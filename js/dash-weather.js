@@ -194,7 +194,7 @@ async function refresh() {
     const lat = home?.latitude ?? 51.0543;
     const lon = home?.longitude ?? 3.7174;
     const rawLoc = home?.friendly_name || 'Thuis';
-    document.getElementById('loc-badge').textContent = rawLoc;
+    // loc-badge vervangen door actueel-temp-badge
     const cityEl = document.getElementById('cur-loc-city');
     const countryEl = document.getElementById('cur-loc-country');
     const geoKey = `${lat.toFixed(3)},${lon.toFixed(3)}`;
@@ -208,7 +208,7 @@ async function refresh() {
           const country = geo.countryName || '';
           if (cityEl) cityEl.textContent = city;
           if (countryEl) countryEl.textContent = country;
-          document.getElementById('loc-badge').textContent = city;
+          // loc-badge verwijderd
         })
         .catch(() => {
           if (cityEl) cityEl.textContent = rawLoc;
