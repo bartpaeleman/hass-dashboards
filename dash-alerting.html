@@ -107,15 +107,13 @@
 
     <div class="control-row">
       <label>Wekkertijd</label>
-      <div style="display:flex; flex-direction:column; align-items:flex-end;">
-        <div style="display:flex; gap:6px; align-items:center;">
-          <select id="inp-wekker-uur" aria-label="Uur" style="width:70px;"></select>
-          <span style="font-weight:700;">:</span>
-          <select id="inp-wekker-min" aria-label="Minuut" style="width:70px;"></select>
-        </div>
-        <div id="wekker-next-info" style="font-size:0.72rem; color:var(--info); margin-top:4px;"></div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <select id="inp-wekker-uur" aria-label="Uur" style="width:70px;"></select>
+        <span style="font-weight:700;">:</span>
+        <select id="inp-wekker-min" aria-label="Minuut" style="width:70px;"></select>
       </div>
     </div>
+    <div id="wekker-next-info" style="font-size:0.75rem; color:var(--info); margin:-4px 0 8px 0; text-align:right;"></div>
 
     <button class="btn-tile" id="btn-wekker-aank" onclick="toggleEntity('input_boolean.wekker_aankondiging')"><span>📢 Wekker Aankondiging</span><span class="btn-badge">—</span></button>
     <button class="btn-tile" id="btn-wekker-licht" onclick="toggleEntity('input_boolean.wekker_licht')"><span>💡 Wekker Licht</span><span class="btn-badge">—</span></button>

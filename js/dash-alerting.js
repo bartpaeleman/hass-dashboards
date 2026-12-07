@@ -110,8 +110,8 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     if (target <= now) target.setDate(target.getDate() + 1);
     return target;
   }
-  function saveWekkerTijd() {
-    wekkerLockUntil = Date.now() + 4000;
+  async function saveWekkerTijd() {
+    wekkerLockUntil = Date.now() + 5000;
     const hm = `${uurSel.value}:${minSel.value}`;
     const target = getNextWekkerTarget(parseInt(uurSel.value, 10), parseInt(minSel.value, 10));
     updateWekkerInfo(target, hm);
@@ -122,7 +122,24 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     const payload = hasDate
       ? { entity_id: 'input_datetime.tijd_alarm', datetime: `${yyyy}-${mo}-${da} ${hm}:00` }
       : { entity_id: 'input_datetime.tijd_alarm', time: `${hm}:00` };
-    callService('input_datetime', 'set_datetime', payload);
+    const token = getAuthToken();
+    try {
+      const res = await fetch(`${HA_URL}/api/services/input_datetime/set_datetime`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const errTxt = await res.text().catch(() => '');
+        const el = document.getElementById('wekker-next-info');
+        if (el) el.textContent = `❌ Fout (${res.status}): ${errTxt || 'Opslaan mislukt'}`;
+      } else {
+        setTimeout(refresh, 400);
+      }
+    } catch (e) {
+      const el = document.getElementById('wekker-next-info');
+      if (el) el.textContent = `❌ Fout: ${e.message}`;
+    }
   }
   uurSel.addEventListener('change', saveWekkerTijd);
   minSel.addEventListener('change', saveWekkerTijd);
