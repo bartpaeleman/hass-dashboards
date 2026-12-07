@@ -618,3 +618,13 @@
     font-size: 0.9rem;
     cursor: pointer;
   }
+
+#chart-elec-total, #chart-gas-total, #batt-status-badge, #solar-eligible-badge {
+  margin-left: auto;
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 700;
+}
+#chart-elec-total, #chart-gas-total {
+  color: var(--info, #38bdf8);
+}
