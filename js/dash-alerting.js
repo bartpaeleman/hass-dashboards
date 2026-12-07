@@ -84,8 +84,8 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
   });
 
   document.getElementById('inp-wekker-tijd').addEventListener('change', (e) => {
-    if (e.target.value) {
-      callService('input_datetime', 'set_datetime', { entity_id: 'input_datetime.tijd_alarm', time: e.target.value + ':00' });
+    if (e.target.value && /^\d{2}:\d{2}/.test(e.target.value)) {
+      callService('input_datetime', 'set_datetime', { entity_id: 'input_datetime.tijd_alarm', time: e.target.value.slice(0, 5) + ':00' });
     }
   });
 
@@ -223,7 +223,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
 
       const timeInp = document.getElementById('inp-wekker-tijd');
       const tVal = get('input_datetime.tijd_alarm');
-      if (tVal && document.activeElement !== timeInp) {
+      if (tVal && /^\d{2}:\d{2}/.test(tVal) && document.activeElement !== timeInp) {
         timeInp.value = tVal.slice(0, 5);
       }
     } catch (e) {
