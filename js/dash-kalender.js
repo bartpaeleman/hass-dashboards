@@ -23,6 +23,8 @@ setInterval(() => document.getElementById('clock').textContent = new Date().toLo
 document.getElementById('clock').textContent = new Date().toLocaleTimeString('nl-BE');
 
 const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const MONTHS_FULL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+const DAYS_NL = ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
 
 function getEasterDate(y) {
   const a = y % 19, b = Math.floor(y / 100), c = y % 100;
@@ -179,6 +181,8 @@ function computeEvent(raw, rawIndex) {
   const thresholdVal = parseInt(raw.threshold ?? raw.drempel ?? raw.alarm_dagen, 10);
   const threshold = isNaN(thresholdVal) ? DEFAULT_THRESHOLD : thresholdVal;
 
+  const nextDateStr = `${DAYS_NL[targetDate.getDay()]} ${targetDate.getDate()} ${MONTHS_FULL[targetDate.getMonth()]} ${targetDate.getFullYear()}`;
+
   return {
     rawIndex,
     name,
@@ -187,6 +191,7 @@ function computeEvent(raw, rawIndex) {
     isWedding,
     recurring,
     dateStr: formatDate(parts),
+    nextDateStr,
     years,
     daysNum,
     threshold,
@@ -228,18 +233,15 @@ function renderIco(i, fallback) {
 }
 
 function buildMetaLines(i) {
+  const l1 = `<strong>${i.nextDateStr}</strong>`;
   if (i.isBirthday) {
-    const l1 = `Verjaardag: <strong>${i.dateStr}</strong>`;
     const l2 = i.years !== null ? `Wordt <strong style="color:var(--info);">${i.years}</strong> jaar oud` : (i.note || 'Verjaardag');
     return `${l1}<br>${l2}`;
   }
   if (i.isWedding) {
-    const l1 = `Huwelijk: <strong>${i.dateStr}</strong>`;
     const l2 = i.years !== null ? `<strong style="color:var(--info);">${i.years}</strong> jaar getrouwd` : (i.note || 'Huwelijksverjaardag');
     return `${l1}<br>${l2}`;
   }
-  const label = i.recurring ? 'Terugkerend' : 'Eenmalig';
-  const l1 = `${label}: <strong>${i.dateStr}</strong>`;
   const l2 = i.note ? i.note : (i.years !== null && i.years > 0 ? `<strong style="color:var(--info);">${i.years}</strong> jaar geleden` : 'Speciaal event');
   return `${l1}<br>${l2}`;
 }
