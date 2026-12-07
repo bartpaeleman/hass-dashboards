@@ -346,7 +346,10 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       const dBatt = parseFloat(get('sensor.front_door_batterij')) || 0;
       document.getElementById('door-batt').textContent = `${Math.round(dBatt)}%`;
       document.getElementById('door-batt-tile').className = `tile ${dBatt > 70 ? 'c-ok' : dBatt > 25 ? 'c-warn' : 'c-alert'}`;
-      document.getElementById('door-batt-badge').textContent = get('binary_sensor.front_door_batterij') === 'on' ? '⚠️ Laag' : 'OK';
+      const battBadge = document.getElementById('door-batt-badge');
+      const isLowBatt = get('binary_sensor.front_door_batterij') === 'on';
+      battBadge.textContent = isLowBatt ? '⚠️ Laag' : 'OK';
+      battBadge.style.color = isLowBatt ? 'var(--alert)' : 'var(--ok)';
 
       // Temperatuur
       document.getElementById('temp-out').textContent = `Buiten: ${parseFloat(get('sensor.living_climatecontrol_outdoor_temperature') || 0).toFixed(1)}°C`;

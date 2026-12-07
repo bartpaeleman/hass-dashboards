@@ -82,8 +82,15 @@
   }
   .card-title {
     font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
-    color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
+  #door-batt-badge, #temp-out {
+    margin-left: auto;
+    text-align: right;
+    white-space: nowrap;
+    font-weight: 700;
+  }
+  #temp-out { color: var(--info); }
 
   .row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
