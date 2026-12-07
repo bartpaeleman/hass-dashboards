@@ -93,7 +93,6 @@ function refreshRadar() {
   const img = document.getElementById('radar-img');
   const base = 'https://image.buienradar.nl/2.0/image/animation/RadarMapRainNL?height=512&width=550&renderBackground=True&renderBranding=False&renderText=True';
   img.src = `${base}&t=${Date.now()}`;
-  document.getElementById('radar-time').textContent = new Date().toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
 }
 document.getElementById('radar-refresh-btn').addEventListener('click', refreshRadar);
 
@@ -112,6 +111,7 @@ async function loadOpenMeteo(lat, lon) {
       const w = WEATHER_ICONS[c.weather_code] || { text: 'Onbekend', icon: 'not-available' };
       document.getElementById('cur-icon').src = iconUrl(w.icon);
       document.getElementById('cur-temp').textContent = `Verwacht: ${c.temperature_2m.toFixed(1)}°C`;
+      document.getElementById('actueel-temp-badge').textContent = `${c.temperature_2m.toFixed(1)}°C`;
       document.getElementById('cur-desc').textContent = w.text;
       document.getElementById('cur-feels').textContent = `Gevoelstemp: ${c.apparent_temperature.toFixed(1)}°C`;
       document.getElementById('cur-hum').textContent = `${c.relative_humidity_2m}%`;
@@ -128,6 +128,16 @@ async function loadOpenMeteo(lat, lon) {
       const curHourIso = new Date().toISOString().slice(0, 13);
       let startIdx = data.hourly.time.findIndex(t => t.slice(0, 13) >= curHourIso);
       if (startIdx < 0) startIdx = 0;
+      const maxRain3h = Math.max(...data.hourly.precipitation_probability.slice(startIdx, startIdx + 3).map(v => v ?? 0));
+      const radarBadge = document.getElementById('radar-rain-badge');
+      radarBadge.textContent = maxRain3h >= 30 ? `🌧️ Neerslag (${maxRain3h}%)` : '☀️ Geen neerslag';
+      radarBadge.style.color = maxRain3h >= 30 ? 'var(--warn)' : 'var(--ok)';
+
+      const t0 = Math.round(data.hourly.temperature_2m[startIdx] ?? 0);
+      const t5 = Math.round(data.hourly.temperature_2m[startIdx + 5] ?? t0);
+      const diff5 = t5 - t0;
+      document.getElementById('hourly-trend-badge').textContent = `${t0}° (${diff5 >= 0 ? '+' : ''}${diff5}° / 5u)`;
+
       const strip = document.getElementById('hourly-strip');
       strip.innerHTML = data.hourly.time.slice(startIdx, startIdx + 12).map((t, i) => {
         const idx = startIdx + i;
@@ -215,6 +225,7 @@ async function refresh() {
       if (extVals.length > 0) {
         const avgTemp = extVals.reduce((a, b) => a + b, 0) / extVals.length;
         fcEl.textContent = `Gemeten: ${avgTemp.toFixed(1)}°C`;
+        document.getElementById('actueel-temp-badge').textContent = `${avgTemp.toFixed(1)}°C`;
       } else {
         fcEl.textContent = 'Gemeten: —°C';
       }

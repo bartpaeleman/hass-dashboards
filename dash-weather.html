@@ -30,7 +30,7 @@
   <section class="card" id="card-current">
     <div class="card-title">
       <span>🌤️ Actueel Weer</span>
-      <span id="loc-badge" class="loc-badge">—</span>
+      <span id="actueel-temp-badge" class="loc-badge">—°C</span>
     </div>
     <div class="current-hero">
       <div class="cur-loc-col">
@@ -79,7 +79,7 @@
   <section class="card" id="card-radar">
     <div class="card-title">
       <span>🌧️ Buienradar</span>
-      <span id="radar-time" class="loc-badge">Live</span>
+      <span id="radar-rain-badge" class="loc-badge">—</span>
     </div>
     <div class="radar-wrap">
       <img id="radar-img" class="radar-img" src="https://image.buienradar.nl/2.0/image/animation/RadarMapRainNL?height=512&width=550&renderBackground=True&renderBranding=False&renderText=True" alt="Buienradar">
@@ -92,7 +92,7 @@
 
   <!-- Kolom 3: Uurlijkse Voorspelling -->
   <section class="card" id="card-hourly">
-    <div class="card-title"><span>🕒 Komende Uren</span></div>
+    <div class="card-title"><span>🕒 Komende Uren</span><span id="hourly-trend-badge" class="loc-badge">—</span></div>
     <div class="hourly-strip" id="hourly-strip">
       <!-- Ingevuld door JS -->
     </div>
@@ -100,7 +100,7 @@
 
   <!-- Kolom 4: 7-Daagse Voorspelling -->
   <section class="card" id="card-daily">
-    <div class="card-title"><span>📅 7-Daagse Voorspelling</span></div>
+    <div class="card-title"><span>📅 7 Dagen</span><span id="daily-trend-badge" class="loc-badge">—</span></div>
     <div class="daily-list" id="daily-list">
       <!-- Ingevuld door JS -->
     </div>
