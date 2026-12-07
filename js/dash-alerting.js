@@ -93,9 +93,9 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       const yyyy = target.getFullYear();
       const mo = String(target.getMonth() + 1).padStart(2, '0');
       const da = String(target.getDate()).padStart(2, '0');
-      const hasDate = latestMap['input_datetime.tijd_alarm']?.attributes?.has_date !== false;
+      const hasDate = latestMap['input_datetime.tijd_alarm']?.attributes?.has_date === true;
       const payload = hasDate
-        ? { entity_id: 'input_datetime.tijd_alarm', date: `${yyyy}-${mo}-${da}`, time: `${hm}:00` }
+        ? { entity_id: 'input_datetime.tijd_alarm', datetime: `${yyyy}-${mo}-${da} ${hm}:00` }
         : { entity_id: 'input_datetime.tijd_alarm', time: `${hm}:00` };
       callService('input_datetime', 'set_datetime', payload);
     }
