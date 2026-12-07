@@ -83,23 +83,38 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     callService('input_select', 'select_option', { entity_id: 'input_select.wekkerkeuze', option: e.target.value });
   });
 
-  document.getElementById('inp-wekker-tijd').addEventListener('change', (e) => {
-    if (e.target.value && /(\d{2}:\d{2})/.test(e.target.value)) {
-      const hm = e.target.value.match(/(\d{2}:\d{2})/)[1];
-      const [hh, mm] = hm.split(':').map(Number);
-      const now = new Date();
-      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
-      if (target <= now) target.setDate(target.getDate() + 1);
-      const yyyy = target.getFullYear();
-      const mo = String(target.getMonth() + 1).padStart(2, '0');
-      const da = String(target.getDate()).padStart(2, '0');
-      const hasDate = latestMap['input_datetime.tijd_alarm']?.attributes?.has_date === true;
-      const payload = hasDate
-        ? { entity_id: 'input_datetime.tijd_alarm', datetime: `${yyyy}-${mo}-${da} ${hm}:00` }
-        : { entity_id: 'input_datetime.tijd_alarm', time: `${hm}:00` };
-      callService('input_datetime', 'set_datetime', payload);
-    }
-  });
+  const uurSel = document.getElementById('inp-wekker-uur');
+  const minSel = document.getElementById('inp-wekker-min');
+  for (let h = 0; h < 24; h++) {
+    const o = document.createElement('option');
+    o.value = String(h).padStart(2, '0');
+    o.textContent = o.value;
+    uurSel.appendChild(o);
+  }
+  for (let m = 0; m < 60; m++) {
+    const o = document.createElement('option');
+    o.value = String(m).padStart(2, '0');
+    o.textContent = o.value;
+    minSel.appendChild(o);
+  }
+  function saveWekkerTijd() {
+    const hm = `${uurSel.value}:${minSel.value}`;
+    const hh = parseInt(uurSel.value, 10);
+    const mm = parseInt(minSel.value, 10);
+    const now = new Date();
+    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
+    if (target <= now) target.setDate(target.getDate() + 1);
+    const yyyy = target.getFullYear();
+    const mo = String(target.getMonth() + 1).padStart(2, '0');
+    const da = String(target.getDate()).padStart(2, '0');
+    const hasDate = latestMap['input_datetime.tijd_alarm']?.attributes?.has_date === true;
+    const payload = hasDate
+      ? { entity_id: 'input_datetime.tijd_alarm', datetime: `${yyyy}-${mo}-${da} ${hm}:00` }
+      : { entity_id: 'input_datetime.tijd_alarm', time: `${hm}:00` };
+    callService('input_datetime', 'set_datetime', payload);
+  }
+  uurSel.addEventListener('change', saveWekkerTijd);
+  minSel.addEventListener('change', saveWekkerTijd);
 
   function setBtn(id, state, onCls = 'on-ok', onText = 'AAN', offText = 'UIT') {
     const el = document.getElementById(id);
@@ -233,11 +248,11 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       }
       if (get('input_select.wekkerkeuze')) sel.value = get('input_select.wekkerkeuze');
 
-      const timeInp = document.getElementById('inp-wekker-tijd');
       const tVal = get('input_datetime.tijd_alarm');
-      const tMatch = tVal && tVal.match(/(\d{2}:\d{2})/);
-      if (tMatch && document.activeElement !== timeInp) {
-        timeInp.value = tMatch[1];
+      const tMatch = tVal && tVal.match(/(\d{2}):(\d{2})/);
+      if (tMatch && document.activeElement !== uurSel && document.activeElement !== minSel) {
+        uurSel.value = tMatch[1];
+        minSel.value = tMatch[2];
       }
     } catch (e) {
       pill.textContent = 'OFFLINE'; pill.classList.add('error'); dot.style.background = 'var(--alert)';
