@@ -126,19 +126,24 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       updatePerson('person.bartp', 'img-bart', 'st-bart', 'addr-bart', 'sensor.b63p15_geocoded_location');
       updatePerson('person.linda', 'img-linda', 'st-linda', 'addr-linda', 'sensor.iphone_linda_geocoded_location');
 
-      const iemandThuis = get('input_boolean.aanwezig') === 'on';
-      document.getElementById('title-aanwezigheid').textContent = iemandThuis
-        ? '🏠 Aanwezigheid (Iemand thuis)'
-        : '🏠 Aanwezigheid (Niemand thuis)';
+      const aanwezigCount = (get('input_boolean.bart_thuis') === 'on' ? 1 : 0)
+        + (get('input_boolean.linda_thuis') === 'on' ? 1 : 0)
+        + (get('input_boolean.gasten_thuis') === 'on' ? 1 : 0);
+      document.getElementById('title-aanwezigheid').textContent = '🏠 Aanwezigheid';
+      const aanwBadge = document.getElementById('aanwezigheid-badge');
+      aanwBadge.textContent = `${aanwezigCount} aanwezig`;
+      aanwBadge.className = `status-badge ${aanwezigCount > 0 ? 'ok' : ''}`;
 
       setBtn('btn-bart-thuis', get('input_boolean.bart_thuis'), 'on-ok', 'Aanwezig', 'Afwezig');
       setBtn('btn-linda-thuis', get('input_boolean.linda_thuis'), 'on-ok', 'Aanwezig', 'Afwezig');
       setBtn('btn-gasten-thuis', get('input_boolean.gasten_thuis'), 'on-ok', 'JA', 'NEE');
       setBtn('btn-notify-bart', get('input_boolean.notify_bart'), 'on-info');
 
-      // Alarm & Detectie
+      // Alarmen
       const alarmActief = get('input_boolean.alarm_actief') === 'on';
-      document.getElementById('alarm-actief-badge').textContent = alarmActief ? '🚨 ACTIEF' : '🛡️ OK';
+      const alarmBadge = document.getElementById('alarm-actief-badge');
+      alarmBadge.textContent = alarmActief ? '🚨 ACTIEF' : '🛡️ OK';
+      alarmBadge.className = `status-badge ${alarmActief ? 'alert' : 'ok'}`;
       const zone = get('input_text.actieve_zone');
       const zBtn = document.getElementById('btn-zone-reset');
       if (zone && zone !== 'Geen melding' && zone !== 'unknown') {

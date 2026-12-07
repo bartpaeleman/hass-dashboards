@@ -37,7 +37,7 @@
 <main class="main-grid">
   <!-- Kolom 1: Aanwezigheid -->
   <section class="card">
-    <div class="card-title"><span id="title-aanwezigheid">🏠 Aanwezigheid</span></div>
+    <div class="card-title"><span id="title-aanwezigheid">🏠 Aanwezigheid</span><span id="aanwezigheid-badge" class="status-badge">—</span></div>
     <div class="row-2" style="margin-bottom:10px;">
       <div class="person-box" id="box-bart">
         <img class="person-avatar" id="img-bart" alt="Bart" style="display:none;">
@@ -60,7 +60,7 @@
 
   <!-- Kolom 2: Alarm & Beveiliging -->
   <section class="card">
-    <div class="card-title"><span>🚨 Alarm &amp; Detectie</span><span id="alarm-actief-badge">—</span></div>
+    <div class="card-title"><span>🚨 Alarmen</span><span id="alarm-actief-badge" class="status-badge">—</span></div>
     <button class="btn-tile" id="btn-zone-reset" style="display:none;" onclick="callService('input_text','set_value',{entity_id:'input_text.actieve_zone',value:'Geen melding'})">
       <span>⚠️ <span id="txt-actieve-zone">—</span></span><span class="btn-badge">Wissen</span>
     </button>
@@ -77,7 +77,7 @@
   <!-- Bewegingssensoren (inklapbaar onder Alarm & Detectie) -->
   <section class="card">
     <div class="card-title">
-      <span>📡 Bewegingssensoren</span>
+      <span>📡 Detectie</span>
       <span id="motion-summary-badge" class="status-badge ok">🛡️ OK</span>
     </div>
     <div class="sensor-grid" id="motion-sensor-grid">
