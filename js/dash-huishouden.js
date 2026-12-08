@@ -240,20 +240,30 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       }
 
       // Afval
-      const renderCont = (id, val) => {
-        const el = document.getElementById(id);
-        if (val && val.startsWith('/')) el.innerHTML = `<img class="waste-img" src="${HA_URL}${val}" alt="Container">`;
-        else el.textContent = val || '—';
-      };
-      renderCont('cont-today', get('sensor.container_vandaag'));
-      renderCont('cont-tomorrow', get('sensor.container_morgen'));
-
       const wastes = [
         { name: 'RA', ent: 'sensor.afvalophaling_ra', cls: 'c-warn' },
         { name: 'GFT', ent: 'sensor.afvalophaling_gft', cls: 'c-ok' },
         { name: 'Papier', ent: 'sensor.afvalophaling_papier', cls: 'c-warn' },
         { name: 'PMD', ent: 'sensor.afvalophaling_pmd', cls: 'c-info' }
       ];
+      const renderCont = (id, tileId, val, whenLabel) => {
+        const el = document.getElementById(id);
+        if (val && val.startsWith('/')) el.innerHTML = `<img class="waste-img" src="${HA_URL}${val}" alt="Container">`;
+        else el.textContent = val || '—';
+        const tile = document.getElementById(tileId);
+        if (tile) {
+          tile.classList.remove('c-warn', 'c-ok', 'c-info');
+          const upper = String(val || '').toUpperCase();
+          const isNone = !val || upper === 'GEEN' || upper === 'N/A' || upper.includes('GEEN');
+          if (!isNone) {
+            const match = wastes.find(w => get(w.ent) === whenLabel);
+            if (match) tile.classList.add(match.cls);
+          }
+        }
+      };
+      renderCont('cont-today', 'cont-today-tile', get('sensor.container_vandaag'), 'Vandaag');
+      renderCont('cont-tomorrow', 'cont-tomorrow-tile', get('sensor.container_morgen'), 'Morgen');
+
       document.getElementById('waste-grid').innerHTML = wastes.map(w => {
         const st = get(w.ent) || '—';
         const soon = ['Vandaag', 'Morgen', 'Overmorgen'].includes(st) || st.includes('Binnen');
