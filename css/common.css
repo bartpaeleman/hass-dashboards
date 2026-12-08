@@ -78,6 +78,13 @@ html[data-theme="light"] .sensor-card.ok .sensor-pill,
 html[data-theme="light"] .pill-ok {
   color: #fff !important;
 }
+@media (prefers-color-scheme: light) {
+  html:not([data-theme="dark"]) .btn-tile.on-ok .btn-badge,
+  html:not([data-theme="dark"]) .sensor-card.ok .sensor-pill,
+  html:not([data-theme="dark"]) .pill-ok {
+    color: #fff !important;
+  }
+}
 
 /* ── Smartphone leesbaarheid (~1.3x) ── */
 @media (max-width: 640px) {
