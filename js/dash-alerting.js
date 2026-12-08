@@ -134,6 +134,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     minSel.appendChild(o);
   }
 
+  let latestMap = {};
   let wekkerLockUntil = 0;
   let wekkerDirty = false;
   let wekkerSaving = false;
@@ -248,6 +249,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       const list = await fetchAllStates();
       const map = {};
       list.forEach(x => { if (x && x.entity_id) map[x.entity_id] = x; });
+      latestMap = map;
       const get = id => map[id]?.state ?? null;
 
       pill.textContent = 'LIVE'; pill.classList.remove('error'); dot.style.background = 'var(--ok)';
