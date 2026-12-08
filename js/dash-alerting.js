@@ -88,12 +88,30 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
   const jaarSel = document.getElementById('inp-wekker-jaar');
   const uurSel = document.getElementById('inp-wekker-uur');
   const minSel = document.getElementById('inp-wekker-min');
-  for (let d = 1; d <= 31; d++) {
-    const o = document.createElement('option');
-    o.value = String(d).padStart(2, '0');
-    o.textContent = d;
-    dagSel.appendChild(o);
+  const wekkerSaveBtn = document.getElementById('btn-wekker-save');
+
+  function daysInMonth(year, month) {
+    return new Date(year, month, 0).getDate();
   }
+
+  function syncDagOptions(year, month) {
+    const maxDays = daysInMonth(year, month);
+    const prevVal = dagSel.value;
+    if (dagSel.options.length !== maxDays) {
+      dagSel.innerHTML = '';
+      for (let d = 1; d <= maxDays; d++) {
+        const o = document.createElement('option');
+        o.value = String(d).padStart(2, '0');
+        o.textContent = d;
+        dagSel.appendChild(o);
+      }
+    }
+    if (prevVal) {
+      const clamped = Math.min(parseInt(prevVal, 10) || 1, maxDays);
+      dagSel.value = String(clamped).padStart(2, '0');
+    }
+  }
+
   const curYr = new Date().getFullYear();
   [curYr, curYr + 1].forEach(y => {
     const o = document.createElement('option');
@@ -101,6 +119,8 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     o.textContent = y;
     jaarSel.appendChild(o);
   });
+  syncDagOptions(curYr, new Date().getMonth() + 1);
+
   for (let h = 0; h < 24; h++) {
     const o = document.createElement('option');
     o.value = String(h).padStart(2, '0');
@@ -113,27 +133,63 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     o.textContent = o.value;
     minSel.appendChild(o);
   }
+
+  let latestMap = {};
   let wekkerLockUntil = 0;
+  let wekkerDirty = false;
+  let wekkerSaving = false;
+  const WEKKER_DATE_KEY = 'wekker_target_date';
   const DAYS_NL = ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
   const MONTHS_NL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
-  function updateWekkerInfo(targetDate, hm) {
+
+  function updateWekkerInfo(targetDate, hm, suffix = '') {
     const el = document.getElementById('wekker-next-info');
-    if (el) el.textContent = `⏰ ${DAYS_NL[targetDate.getDay()]} ${targetDate.getDate()} ${MONTHS_NL[targetDate.getMonth()]} ${targetDate.getFullYear()} om ${hm}`;
+    if (el) {
+      el.textContent = `⏰ ${DAYS_NL[targetDate.getDay()]} ${targetDate.getDate()} ${MONTHS_NL[targetDate.getMonth()]} ${targetDate.getFullYear()} om ${hm}${suffix}`;
+    }
   }
+
   function getNextWekkerTarget(hh, mm) {
     const now = new Date();
     const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
     if (target <= now) target.setDate(target.getDate() + 1);
     return target;
   }
+
+  function setWekkerDirty(dirty) {
+    wekkerDirty = dirty;
+    if (wekkerSaveBtn) {
+      wekkerSaveBtn.textContent = dirty ? '💾 Opslaan*' : '💾 Opslaan';
+      wekkerSaveBtn.style.borderColor = dirty ? 'var(--info)' : '';
+    }
+  }
+
+  function onWekkerSelectChange() {
+    const y = parseInt(jaarSel.value, 10) || curYr;
+    const m = parseInt(maandSel.value, 10) || 1;
+    syncDagOptions(y, m);
+    const d = parseInt(dagSel.value, 10) || 1;
+    const hh = parseInt(uurSel.value, 10) || 0;
+    const mm = parseInt(minSel.value, 10) || 0;
+    const hm = `${uurSel.value}:${minSel.value}`;
+    setWekkerDirty(true);
+    updateWekkerInfo(new Date(y, m - 1, d, hh, mm, 0), hm, ' (niet opgeslagen)');
+  }
+
   async function saveWekkerTijd() {
+    if (wekkerSaving) return;
+    wekkerSaving = true;
     wekkerLockUntil = Date.now() + 5000;
+    if (wekkerSaveBtn) {
+      wekkerSaveBtn.disabled = true;
+      wekkerSaveBtn.textContent = '⏳ Opslaan...';
+    }
     const yyyy = jaarSel.value;
     const mo = maandSel.value;
     const da = dagSel.value;
     const hm = `${uurSel.value}:${minSel.value}`;
     const target = new Date(parseInt(yyyy, 10), parseInt(mo, 10) - 1, parseInt(da, 10), parseInt(uurSel.value, 10), parseInt(minSel.value, 10), 0);
-    updateWekkerInfo(target, hm);
+
     const hasDate = latestMap['input_datetime.tijd_alarm']?.attributes?.has_date === true;
     const payload = hasDate
       ? { entity_id: 'input_datetime.tijd_alarm', datetime: `${yyyy}-${mo}-${da} ${hm}:00` }
@@ -149,15 +205,33 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
         const errTxt = await res.text().catch(() => '');
         const el = document.getElementById('wekker-next-info');
         if (el) el.textContent = `❌ Fout (${res.status}): ${errTxt || 'Opslaan mislukt'}`;
+        setWekkerDirty(true);
       } else {
+        if (hasDate) {
+          localStorage.removeItem(WEKKER_DATE_KEY);
+        } else {
+          localStorage.setItem(WEKKER_DATE_KEY, `${yyyy}-${mo}-${da}`);
+        }
+        setWekkerDirty(false);
+        wekkerLockUntil = Date.now() + 2000;
+        updateWekkerInfo(target, hm, ' ✅ Opgeslagen');
         setTimeout(refresh, 400);
       }
     } catch (e) {
       const el = document.getElementById('wekker-next-info');
       if (el) el.textContent = `❌ Fout: ${e.message}`;
+      setWekkerDirty(true);
+    } finally {
+      wekkerSaving = false;
+      if (wekkerSaveBtn) {
+        wekkerSaveBtn.disabled = false;
+        if (!wekkerDirty) wekkerSaveBtn.textContent = '💾 Opslaan';
+      }
     }
   }
-  [dagSel, maandSel, jaarSel, uurSel, minSel].forEach(el => el.addEventListener('change', saveWekkerTijd));
+
+  [dagSel, maandSel, jaarSel, uurSel, minSel].forEach(el => el.addEventListener('change', onWekkerSelectChange));
+  if (wekkerSaveBtn) wekkerSaveBtn.addEventListener('click', saveWekkerTijd);
 
   function setBtn(id, state, onCls = 'on-ok', onText = 'AAN', offText = 'UIT') {
     const el = document.getElementById(id);
@@ -175,6 +249,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       const list = await fetchAllStates();
       const map = {};
       list.forEach(x => { if (x && x.entity_id) map[x.entity_id] = x; });
+      latestMap = map;
       const get = id => map[id]?.state ?? null;
 
       pill.textContent = 'LIVE'; pill.classList.remove('error'); dot.style.background = 'var(--ok)';
@@ -293,16 +368,26 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
 
       const tVal = get('input_datetime.tijd_alarm');
       const tMatch = tVal && tVal.match(/(\d{2}):(\d{2})/);
-      if (tMatch && Date.now() > wekkerLockUntil && ![dagSel, maandSel, jaarSel, uurSel, minSel].includes(document.activeElement)) {
+      if (tMatch && !wekkerDirty && !wekkerSaving && Date.now() > wekkerLockUntil && ![dagSel, maandSel, jaarSel, uurSel, minSel].includes(document.activeElement)) {
         uurSel.value = tMatch[1];
         minSel.value = tMatch[2];
         const dtMatch = tVal.match(/^(\d{4})-(\d{2})-(\d{2})/);
-        const target = dtMatch
-          ? new Date(+dtMatch[1], +dtMatch[2] - 1, +dtMatch[3], +tMatch[1], +tMatch[2], 0)
-          : getNextWekkerTarget(+tMatch[1], +tMatch[2]);
+        let target;
+        if (dtMatch) {
+          target = new Date(+dtMatch[1], +dtMatch[2] - 1, +dtMatch[3], +tMatch[1], +tMatch[2], 0);
+        } else {
+          const savedDate = localStorage.getItem(WEKKER_DATE_KEY);
+          const sMatch = savedDate && savedDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          target = sMatch
+            ? new Date(+sMatch[1], +sMatch[2] - 1, +sMatch[3], +tMatch[1], +tMatch[2], 0)
+            : getNextWekkerTarget(+tMatch[1], +tMatch[2]);
+        }
+        const tYear = target.getFullYear();
+        const tMonth = target.getMonth() + 1;
+        syncDagOptions(tYear, tMonth);
+        jaarSel.value = String(tYear);
+        maandSel.value = String(tMonth).padStart(2, '0');
         dagSel.value = String(target.getDate()).padStart(2, '0');
-        maandSel.value = String(target.getMonth() + 1).padStart(2, '0');
-        jaarSel.value = String(target.getFullYear());
         updateWekkerInfo(target, `${tMatch[1]}:${tMatch[2]}`);
       }
     } catch (e) {
