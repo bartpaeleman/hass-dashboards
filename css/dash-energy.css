@@ -224,8 +224,9 @@
 
   .node-box {
     fill: var(--surface-2);
-    stroke-width: 2;
-    rx: 14;
+    stroke-width: 2.2;
+    rx: 16;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.25));
   }
 
   .node-label {
@@ -240,7 +241,7 @@
   .node-val {
     fill: var(--text);
     font-family: 'JetBrains Mono', monospace;
-    font-size: 18px;
+    font-size: 21px;
     font-weight: 700;
     text-anchor: middle;
   }
@@ -252,8 +253,18 @@
   }
 
   @media (max-width: 768px) {
-    .node-val { font-size: 22px; }
+    .node-val { font-size: 24px; }
     .node-sub { font-size: 13px; }
+  }
+
+  .flow-bottom-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .flow-bottom-kpis .kpi-box {
+    padding: 8px 12px;
+  }
+  @media (max-width: 380px) {
+    .flow-bottom-kpis { grid-template-columns: 1fr; }
   }
 
   /* ── KPI Grid ── */
