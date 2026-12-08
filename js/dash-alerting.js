@@ -83,8 +83,24 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     callService('input_select', 'select_option', { entity_id: 'input_select.wekkerkeuze', option: e.target.value });
   });
 
+  const dagSel = document.getElementById('inp-wekker-dag');
+  const maandSel = document.getElementById('inp-wekker-maand');
+  const jaarSel = document.getElementById('inp-wekker-jaar');
   const uurSel = document.getElementById('inp-wekker-uur');
   const minSel = document.getElementById('inp-wekker-min');
+  for (let d = 1; d <= 31; d++) {
+    const o = document.createElement('option');
+    o.value = String(d).padStart(2, '0');
+    o.textContent = d;
+    dagSel.appendChild(o);
+  }
+  const curYr = new Date().getFullYear();
+  [curYr, curYr + 1].forEach(y => {
+    const o = document.createElement('option');
+    o.value = String(y);
+    o.textContent = y;
+    jaarSel.appendChild(o);
+  });
   for (let h = 0; h < 24; h++) {
     const o = document.createElement('option');
     o.value = String(h).padStart(2, '0');
@@ -112,12 +128,12 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
   }
   async function saveWekkerTijd() {
     wekkerLockUntil = Date.now() + 5000;
+    const yyyy = jaarSel.value;
+    const mo = maandSel.value;
+    const da = dagSel.value;
     const hm = `${uurSel.value}:${minSel.value}`;
-    const target = getNextWekkerTarget(parseInt(uurSel.value, 10), parseInt(minSel.value, 10));
+    const target = new Date(parseInt(yyyy, 10), parseInt(mo, 10) - 1, parseInt(da, 10), parseInt(uurSel.value, 10), parseInt(minSel.value, 10), 0);
     updateWekkerInfo(target, hm);
-    const yyyy = target.getFullYear();
-    const mo = String(target.getMonth() + 1).padStart(2, '0');
-    const da = String(target.getDate()).padStart(2, '0');
     const hasDate = latestMap['input_datetime.tijd_alarm']?.attributes?.has_date === true;
     const payload = hasDate
       ? { entity_id: 'input_datetime.tijd_alarm', datetime: `${yyyy}-${mo}-${da} ${hm}:00` }
@@ -141,8 +157,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       if (el) el.textContent = `❌ Fout: ${e.message}`;
     }
   }
-  uurSel.addEventListener('change', saveWekkerTijd);
-  minSel.addEventListener('change', saveWekkerTijd);
+  [dagSel, maandSel, jaarSel, uurSel, minSel].forEach(el => el.addEventListener('change', saveWekkerTijd));
 
   function setBtn(id, state, onCls = 'on-ok', onText = 'AAN', offText = 'UIT') {
     const el = document.getElementById(id);
@@ -278,13 +293,16 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
 
       const tVal = get('input_datetime.tijd_alarm');
       const tMatch = tVal && tVal.match(/(\d{2}):(\d{2})/);
-      if (tMatch && Date.now() > wekkerLockUntil && document.activeElement !== uurSel && document.activeElement !== minSel) {
+      if (tMatch && Date.now() > wekkerLockUntil && ![dagSel, maandSel, jaarSel, uurSel, minSel].includes(document.activeElement)) {
         uurSel.value = tMatch[1];
         minSel.value = tMatch[2];
         const dtMatch = tVal.match(/^(\d{4})-(\d{2})-(\d{2})/);
         const target = dtMatch
           ? new Date(+dtMatch[1], +dtMatch[2] - 1, +dtMatch[3], +tMatch[1], +tMatch[2], 0)
           : getNextWekkerTarget(+tMatch[1], +tMatch[2]);
+        dagSel.value = String(target.getDate()).padStart(2, '0');
+        maandSel.value = String(target.getMonth() + 1).padStart(2, '0');
+        jaarSel.value = String(target.getFullYear());
         updateWekkerInfo(target, `${tMatch[1]}:${tMatch[2]}`);
       }
     } catch (e) {
