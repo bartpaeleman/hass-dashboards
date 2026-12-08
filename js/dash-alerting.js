@@ -141,11 +141,26 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
   const WEKKER_DATE_KEY = 'wekker_target_date';
   const DAYS_NL = ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
   const MONTHS_NL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+  const DAYS_SHORT_NL = ['Zo', 'Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za'];
+  const MONTHS_SHORT_NL = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+
+  function setWekkerTitleStyle(isOn) {
+    const titleEl = document.getElementById('wekker-card-title');
+    if (titleEl) {
+      titleEl.style.background = isOn ? 'rgba(239, 68, 68, 0.16)' : '';
+      titleEl.style.border = isOn ? '1px solid rgba(239, 68, 68, 0.6)' : '';
+      titleEl.style.borderRadius = isOn ? '8px' : '';
+      titleEl.style.padding = isOn ? '6px 10px' : '';
+    }
+  }
 
   function updateWekkerInfo(targetDate, hm, suffix = '') {
-    const el = document.getElementById('wekker-next-info');
+    const el = document.getElementById('wekker-title-info');
+    const isOn = latestMap['input_boolean.wekker']?.state === 'on';
+    setWekkerTitleStyle(isOn);
     if (el) {
-      el.textContent = `⏰ ${DAYS_NL[targetDate.getDay()]} ${targetDate.getDate()} ${MONTHS_NL[targetDate.getMonth()]} ${targetDate.getFullYear()} om ${hm}${suffix}`;
+      el.style.display = isOn ? 'inline-block' : 'none';
+      el.textContent = `${DAYS_SHORT_NL[targetDate.getDay()]} ${targetDate.getDate()} ${MONTHS_SHORT_NL[targetDate.getMonth()]} ${hm}${suffix}`;
     }
   }
 
@@ -355,7 +370,13 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       setBtn('btn-nachtlicht', get('input_boolean.nachtlampjes_aan'));
 
       // Wekker
+      const wekkerActive = get('input_boolean.wekker') === 'on';
       setBtn('btn-wekker', get('input_boolean.wekker'));
+      setWekkerTitleStyle(wekkerActive);
+      const wekkerTitleInfo = document.getElementById('wekker-title-info');
+      if (wekkerTitleInfo && !wekkerActive) {
+        wekkerTitleInfo.style.display = 'none';
+      }
       setBtn('btn-wekker-aank', get('input_boolean.wekker_aankondiging'));
       setBtn('btn-wekker-licht', get('input_boolean.wekker_licht'));
 

@@ -97,7 +97,10 @@
 
   <!-- Kolom 4: Wekker -->
   <section class="card">
-    <div class="card-title"><span>⏰ Wekker</span></div>
+    <div id="wekker-card-title" class="card-title" style="display:flex; align-items:center; gap:8px;">
+      <span>⏰ Wekker</span>
+      <span id="wekker-title-info" style="margin-left:auto; font-size:0.75rem; font-weight:700; color:#fff; background:var(--alert); padding:2px 8px; border-radius:6px; white-space:nowrap; display:none;"></span>
+    </div>
     <button class="btn-tile" id="btn-wekker" onclick="toggleEntity('input_boolean.wekker')"><span>⏰ Wekker Actief</span><span class="btn-badge">—</span></button>
 
     <div class="control-row" style="flex-direction:column; align-items:stretch; gap:8px;">
@@ -123,7 +126,6 @@
         </div>
       </div>
     </div>
-    <div id="wekker-next-info" style="font-size:0.75rem; color:var(--info); margin:-4px 0 8px 0; text-align:right;"></div>
 
     <div class="control-row">
       <label for="sel-wekkerkeuze">Wekkerkeuze</label>
