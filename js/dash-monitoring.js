@@ -330,14 +330,24 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
             parts.push(`<div style="font-weight:700;color:${fwUpdate ? 'var(--text)' : titleColor};margin-top:${fwUpdate ? '6px' : '0'};">📦 ${appCount} QNAP app-update${appCount === 1 ? '' : 's'} beschikbaar:</div>${itemsHtml}`);
           }
           if (hasRaidErr) parts.push(`<div style="font-weight:700;color:var(--alert);margin-top:4px;">💾 RAID: ${raid}</div>`);
-          if (hasBackupErr) parts.push(`<div style="font-weight:700;color:var(--alert);margin-top:4px;">☁️ Backup: ${backupStatus}</div>`);
+          if (hasBackupErr) parts.push(`<div style="font-weight:700;color:var(--alert);margin-top:4px;">☁️ Backup: ${backupStatus} <span style="font-weight:400;font-size:0.72rem;opacity:0.8;">(klik om te wissen)</span></div>`);
           if (hasDockerErr) parts.push(`<div style="font-weight:700;color:var(--warn);margin-top:4px;">🐳 Gestopte Docker: ${dockerStopped}</div>`);
           if (elId === 'nas1-updates-alert' && (fwUpdate || appCount > 0)) {
             parts.push(`<div style="margin-top:8px;"><button type="button" class="theme-btn" id="btn-qnap-refresh" onclick="refreshQnapUpdates()">🔄 Status herladen</button></div>`);
           }
-          el.style.cssText = `display:block;margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid ${border};background:${bg};font-size:0.8rem;`;
+          el.style.cssText = `display:block;margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid ${border};background:${bg};font-size:0.8rem;${hasBackupErr && elId === 'nas1-updates-alert' ? 'cursor:pointer;' : ''}`;
           el.innerHTML = parts.join('');
+          if (elId === 'nas1-updates-alert' && hasBackupErr) {
+            el.onclick = (e) => {
+              if (e.target && e.target.closest('button')) return;
+              localStorage.setItem('nas1_dismissed_backup_err', String(backupStatus));
+              refresh();
+            };
+          } else {
+            el.onclick = null;
+          }
         } else {
+          el.onclick = null;
           el.style.cssText = 'display:block;margin-top:10px;padding:8px 12px;border-radius:10px;border:1px solid rgba(16,185,129,0.45);background:rgba(16,185,129,0.12);font-size:0.8rem;font-weight:600;color:var(--ok);';
           el.innerHTML = '✅ Firmware en apps up-to-date';
         }
@@ -350,6 +360,9 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
         ? String(qnapAppsRaw).split(',').map(s => s.trim()).filter(Boolean)
         : [];
       const qnapFwUpdate = get('binary_sensor.qnap_firmware_update') === 'on';
+      const rawBackupStatus = n1Info?.attributes?.backup_status;
+      const dismissedBackup = localStorage.getItem('nas1_dismissed_backup_err');
+      const effectiveBackupStatus = (rawBackupStatus && String(rawBackupStatus) === dismissedBackup) ? null : rawBackupStatus;
       renderNasUpdates('nas1-updates-alert', {
         hasData: Boolean(qnapAppsEnt || map['binary_sensor.qnap_firmware_update']),
         fwUpdate: qnapFwUpdate,
@@ -358,7 +371,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
         installedBuild: qnapAppsEnt?.attributes?.installed_build,
         availableBuild: qnapAppsEnt?.attributes?.available_build,
         dockerStopped: n1Info?.attributes?.docker_stopped,
-        backupStatus: n1Info?.attributes?.backup_status,
+        backupStatus: effectiveBackupStatus,
         raid: n1Info?.attributes?.raid
       });
 
