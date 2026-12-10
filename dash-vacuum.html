@@ -50,7 +50,16 @@
         <button class="vac-btn" data-service="button.press" data-entity="button.mobby_self_clean">🧼 Self-clean</button>
         <button class="vac-btn" data-service="button.press" data-entity="button.mobby_base_station_cleaning">🧽 Basis reinigen</button>
         <button class="vac-btn" data-service="button.press" data-entity="button.mobby_manual_drying">💨 Drogen</button>
-        <button class="vac-btn" data-service="button.press" data-entity="button.mobby_empty_water_tank">💧 Tank legen</button>
+      </div>
+      <div class="region-box">
+        <div class="region-head">
+          <span>📍 Zones / Kamers</span>
+          <span class="region-hint" id="region-hint">Selecteer 1 of meer</span>
+        </div>
+        <div class="region-list" id="mobby-region-list">
+          <span class="maint-empty">Zones laden...</span>
+        </div>
+        <button class="vac-btn primary region-go" id="mobby-clean-regions-btn" disabled>▶ Reinig geselecteerde zones</button>
       </div>
     </section>
   </div>
@@ -101,27 +110,6 @@
       </div>
     </section>
 
-    <section class="card" id="card-mobby-settings">
-      <div class="card-title"><span>⚙️ Mobby Instellingen</span></div>
-      <div class="settings-grid">
-        <label class="setting-item">
-          <span>Schoonmaakmodus</span>
-          <select id="sel-cleaning-mode" data-entity="select.mobby_cleaning_mode"></select>
-        </label>
-        <label class="setting-item">
-          <span>Zuigkracht</span>
-          <select id="sel-suction-level" data-entity="select.mobby_suction_level"></select>
-        </label>
-        <label class="setting-item">
-          <span>Watervolume</span>
-          <select id="sel-water-volume" data-entity="select.mobby_water_volume"></select>
-        </label>
-      </div>
-    </section>
-  </div>
-
-  <!-- Kolom 3: Dusty (Roomba) & Onderhoud -->
-  <div class="col-stack">
     <section class="card" id="card-roomba">
       <div class="card-title">
         <span>🤖 Dusty (Roomba)</span>
@@ -146,6 +134,24 @@
         </div>
       </div>
     </section>
+
+    <section class="card" id="card-mobby-settings">
+      <div class="card-title"><span>⚙️ Mobby Instellingen</span></div>
+      <div class="settings-grid">
+        <label class="setting-item">
+          <span>Schoonmaakmodus</span>
+          <select id="sel-cleaning-mode" data-entity="select.mobby_cleaning_mode"></select>
+        </label>
+        <label class="setting-item">
+          <span>Zuigkracht</span>
+          <select id="sel-suction-level" data-entity="select.mobby_suction_level"></select>
+        </label>
+      </div>
+    </section>
+  </div>
+
+  <!-- Kolom 3: Onderhoud -->
+  <div class="col-stack">
 
     <section class="card" id="card-mobby-maint">
       <div class="card-title"><span>🛠️ Mobby Onderhoud</span></div>

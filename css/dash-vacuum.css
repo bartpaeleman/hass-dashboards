@@ -197,3 +197,42 @@ header h1 { font-size: 1.15rem; font-weight: 700; line-height: 1.2; }
   margin-bottom: 12px;
 }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+.region-box {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.region-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.region-hint { font-size: 0.72rem; color: var(--muted); font-weight: 500; }
+.region-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.region-chip {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.region-chip.active {
+  background: rgba(59, 130, 246, 0.22);
+  border-color: var(--info);
+  color: #93c5fd;
+}
+.region-go { width: 100%; }
+.region-go:disabled { opacity: 0.45; cursor: not-allowed; }

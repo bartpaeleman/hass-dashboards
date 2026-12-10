@@ -106,6 +106,27 @@
     });
   });
 
+  let selectedRegions = new Set();
+
+  function formatOptionLabel(val) {
+    const v = String(val).toLowerCase();
+    const map = {
+      sweeping: 'Stofzuigen',
+      mopping: 'Dweilen',
+      sweeping_and_mopping: 'Stofzuigen & Dweilen',
+      mopping_after_sweeping: 'Eerst Stofzuigen, Dan Dweilen',
+      quiet: 'Stil',
+      standard: 'Standaard',
+      strong: 'Krachtig',
+      turbo: 'Turbo',
+      gentle: 'Zacht'
+    };
+    if (map[v]) return map[v];
+    return String(val)
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, c => c.toUpperCase());
+  }
+
   function syncSelect(id, entityId) {
     const sel = document.getElementById(id);
     if (!sel) return;
@@ -113,11 +134,51 @@
     const cur = get(entityId);
     if (opts.length && sel.dataset.opts !== JSON.stringify(opts)) {
       sel.dataset.opts = JSON.stringify(opts);
-      sel.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
+      sel.innerHTML = opts.map(o => `<option value="${o}">${formatOptionLabel(o)}</option>`).join('');
     }
     if (cur && sel.value !== cur) sel.value = cur;
     sel.disabled = !opts.length;
   }
+
+  function renderRegions() {
+    const listEl = document.getElementById('mobby-region-list');
+    const goBtn = document.getElementById('mobby-clean-regions-btn');
+    const rooms = getAttr('vacuum.mobby', 'rooms') || getAttr('camera.mobby_map', 'rooms');
+    if (!rooms || typeof rooms !== 'object') return;
+
+    const entries = Array.isArray(rooms)
+      ? rooms.map(r => [r.id ?? r.segment_id, r.name ?? `Zone ${r.id}`])
+      : Object.entries(rooms).map(([k, r]) => [Number(r.id ?? k), r.name ?? `Zone ${k}`]);
+
+    if (!entries.length) {
+      listEl.innerHTML = '<span class="maint-empty">Geen zones gevonden.</span>';
+      return;
+    }
+
+    listEl.innerHTML = '';
+    entries.forEach(([id, name]) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `region-chip${selectedRegions.has(id) ? ' active' : ''}`;
+      btn.textContent = name;
+      btn.addEventListener('click', () => {
+        if (selectedRegions.has(id)) selectedRegions.delete(id);
+        else selectedRegions.add(id);
+        btn.classList.toggle('active', selectedRegions.has(id));
+        goBtn.disabled = selectedRegions.size === 0;
+      });
+      listEl.appendChild(btn);
+    });
+    goBtn.disabled = selectedRegions.size === 0;
+  }
+
+  document.getElementById('mobby-clean-regions-btn').addEventListener('click', () => {
+    if (!selectedRegions.size) return;
+    callService('dreame_vacuum', 'vacuum_clean_segment', {
+      entity_id: 'vacuum.mobby',
+      segments: Array.from(selectedRegions)
+    });
+  });
 
   function updateMap() {
     const pic = getAttr('camera.mobby_map', 'entity_picture');
@@ -168,7 +229,7 @@
 
     syncSelect('sel-cleaning-mode', 'select.mobby_cleaning_mode');
     syncSelect('sel-suction-level', 'select.mobby_suction_level');
-    syncSelect('sel-water-volume', 'select.mobby_water_volume');
+    renderRegions();
 
     if (get('binary_sensor.mobby_problem') === 'on') alerts.push('Mobby: Probleem gedetecteerd');
     const mErr = get('sensor.mobby_error');
