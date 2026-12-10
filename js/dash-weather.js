@@ -155,6 +155,20 @@ async function loadOpenMeteo(lat, lon) {
 
     // 7-daagse voorspelling
     if (data.daily && data.daily.time) {
+      const daysCount = data.daily.time.length;
+      const maxTemps = data.daily.temperature_2m_max;
+      const minTemps = data.daily.temperature_2m_min;
+      const rainProbs = data.daily.precipitation_probability_max;
+
+      const avgMax = Math.round(maxTemps.reduce((sum, v) => sum + v, 0) / daysCount);
+      const avgMin = Math.round(minTemps.reduce((sum, v) => sum + v, 0) / daysCount);
+      const rainDays = rainProbs.filter(r => (r ?? 0) > 0).length;
+
+      const badge = document.getElementById('daily-trend-badge');
+      if (badge) {
+        badge.innerHTML = `<span class="day-rain">💧 ${rainDays}</span><span class="day-temps" style="margin-left: 12px;">🌡️ ${avgMax}° <span class="day-min">/ ${avgMin}°</span></span>`;
+      }
+
       const list = document.getElementById('daily-list');
       list.innerHTML = data.daily.time.map((d, i) => {
         const dt = new Date(d + 'T12:00:00');

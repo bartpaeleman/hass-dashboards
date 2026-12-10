@@ -179,11 +179,25 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
           hassEl.className = 'kpi-val warn';
         }
       }
-      const nasUp = get('update.homenas_update') === 'on';
+      const activeUpdates = Object.values(map).filter(ent =>
+        ent &&
+        ent.entity_id.startsWith('update.') &&
+        !ent.entity_id.startsWith('update.home_assistant_') &&
+        ent.state === 'on'
+      );
       const nasEl = document.getElementById('ver-nas');
       if (nasEl) {
-        nasEl.textContent = nasUp ? 'Update!' : 'Up-to-date';
-        nasEl.className = `kpi-val ${nasUp ? 'warn' : 'ok'}`;
+        if (activeUpdates.length > 0) {
+          nasEl.innerHTML = activeUpdates.map(u => {
+            const name = u.attributes?.friendly_name || u.entity_id.replace('update.', '');
+            const ver = u.attributes?.latest_version || '';
+            return `<div style="font-size:0.75rem;line-height:1.35;"><strong>${name}</strong>: UPDATE: ${ver}</div>`;
+          }).join('');
+          nasEl.className = 'kpi-val warn';
+        } else {
+          nasEl.textContent = 'Up-to-date';
+          nasEl.className = 'kpi-val ok';
+        }
       }
 
       const bakState = get('sensor.backup_backup_manager_state');
@@ -206,7 +220,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       const streamsTxt = !isNaN(plexCount)
         ? (plexCount === 1 ? '1 stream' : `${plexCount} streams`)
         : (plexRaw && plexRaw !== 'unavailable' && plexRaw !== 'unknown' ? plexRaw : '');
-      const plexUpd = get('update.plex_media_server_update') ?? get('update.plex_update') ?? get('binary_sensor.plex_update');
+      const plexUpd = get('update.homenas_update') ?? get('update.plex_media_server_update') ?? get('update.plex_update') ?? get('binary_sensor.plex_update');
       const plexUpdTxt = plexUpd === 'on' ? 'Update!' : (plexUpd === 'off' ? 'Up-to-date' : '');
       setText('plex-streams', [streamsTxt, plexUpdTxt].filter(Boolean).join(' • ') || '—');
 

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HASS Stofzuigers</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/dash-vacuum.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-dot" id="conn-dot"></div>
+    <div>
+      <h1>HASS Stofzuigers</h1>
+      <span id="status-sub">Verbinden...</span>
+    </div>
+  </div>
+  <div class="header-meta">
+    <button class="theme-btn" id="theme-toggle">🌓 Auto</button>
+    <button class="theme-btn" id="token-reset-btn" title="Toegangstoken instellen">🔑</button>
+    <span class="status-pill" id="conn-pill">LIVE</span>
+    <span class="clock" id="clock">--:--:--</span>
+  </div>
+</header>
+
+<div class="date-line" id="date-line"></div>
+<div class="vac-alert-box" id="vac-alert-box" title="Klik om melding te sluiten"></div>
+
+<main class="main-grid">
+  <!-- Kolom 1: Mobby Kaart & Bediening -->
+  <div class="col-stack">
+    <section class="card" id="card-mobby-map">
+      <div class="card-title">
+        <span>🗺️ Mobby Kaart</span>
+        <span class="badge-sub" id="mobby-map-ts">—</span>
+      </div>
+      <div class="map-wrap" id="mobby-map-wrap" title="Klik om te vergroten">
+        <img id="mobby-map-img" alt="Mobby Kaart" />
+        <div class="map-placeholder" id="mobby-map-placeholder">Kaart laden...</div>
+      </div>
+      <div class="vac-actions">
+        <button class="vac-btn primary" data-service="vacuum.start" data-entity="vacuum.mobby">▶ Start</button>
+        <button class="vac-btn" data-service="vacuum.pause" data-entity="vacuum.mobby">⏸ Pauze</button>
+        <button class="vac-btn" data-service="vacuum.return_to_base" data-entity="vacuum.mobby">🏠 Dok</button>
+        <button class="vac-btn" data-service="vacuum.locate" data-entity="vacuum.mobby">📍 Zoek</button>
+      </div>
+      <div class="vac-actions" style="margin-top:8px;">
+        <button class="vac-btn" data-service="button.press" data-entity="button.mobby_self_clean">🧼 Self-clean</button>
+        <button class="vac-btn" data-service="button.press" data-entity="button.mobby_base_station_cleaning">🧽 Basis reinigen</button>
+        <button class="vac-btn" data-service="button.press" data-entity="button.mobby_manual_drying">💨 Drogen</button>
+        <button class="vac-btn" data-service="button.press" data-entity="button.mobby_empty_water_tank">💧 Tank legen</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Kolom 2: Mobby Status, Tanks & Instellingen -->
+  <div class="col-stack">
+    <section class="card" id="card-mobby-status">
+      <div class="card-title">
+        <span>🤖 Mobby (Dreame)</span>
+        <span class="badge-sub" id="mobby-status">—</span>
+      </div>
+      <div class="row-4">
+        <div class="tile" id="mobby-batt-tile">
+          <div class="tile-label">🔋 Batterij</div>
+          <div class="tile-val" id="mobby-batt">—%</div>
+        </div>
+        <div class="tile" id="mobby-charge-tile">
+          <div class="tile-label">⚡ Laden</div>
+          <div class="tile-val" id="mobby-charge">—</div>
+        </div>
+        <div class="tile" id="mobby-area-tile">
+          <div class="tile-label">📐 Oppervlak</div>
+          <div class="tile-val" id="mobby-area">—</div>
+        </div>
+        <div class="tile" id="mobby-time-tile">
+          <div class="tile-label">⏱️ Tijd</div>
+          <div class="tile-val" id="mobby-time">—</div>
+        </div>
+      </div>
+
+      <div class="row-4" style="margin-top:8px;">
+        <div class="tile" id="mobby-clean-w-tile">
+          <div class="tile-label">💧 Schoon</div>
+          <div class="tile-val" id="mobby-clean-w">—</div>
+        </div>
+        <div class="tile" id="mobby-dirty-w-tile">
+          <div class="tile-label">🪣 Vuil</div>
+          <div class="tile-val" id="mobby-dirty-w">—</div>
+        </div>
+        <div class="tile" id="mobby-bag-tile">
+          <div class="tile-label">🗑️ Stofzak</div>
+          <div class="tile-val" id="mobby-bag">—</div>
+        </div>
+        <div class="tile" id="mobby-mop-tile">
+          <div class="tile-label">🧽 Dweil</div>
+          <div class="tile-val" id="mobby-mop">—</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="card-mobby-settings">
+      <div class="card-title"><span>⚙️ Mobby Instellingen</span></div>
+      <div class="settings-grid">
+        <label class="setting-item">
+          <span>Schoonmaakmodus</span>
+          <select id="sel-cleaning-mode" data-entity="select.mobby_cleaning_mode"></select>
+        </label>
+        <label class="setting-item">
+          <span>Zuigkracht</span>
+          <select id="sel-suction-level" data-entity="select.mobby_suction_level"></select>
+        </label>
+        <label class="setting-item">
+          <span>Watervolume</span>
+          <select id="sel-water-volume" data-entity="select.mobby_water_volume"></select>
+        </label>
+      </div>
+    </section>
+  </div>
+
+  <!-- Kolom 3: Dusty (Roomba) & Onderhoud -->
+  <div class="col-stack">
+    <section class="card" id="card-roomba">
+      <div class="card-title">
+        <span>🤖 Dusty (Roomba)</span>
+        <span class="badge-sub" id="roomba-status">—</span>
+      </div>
+      <div class="row-4">
+        <div class="tile" id="roomba-accu-tile">
+          <div class="tile-label">🔋 Accu</div>
+          <div class="tile-val" id="roomba-accu">—%</div>
+        </div>
+        <div class="tile" id="roomba-bin-tile">
+          <div class="tile-label">📥 Bakje</div>
+          <div class="tile-val" id="roomba-bin">—</div>
+        </div>
+        <div class="tile" id="roomba-full-tile">
+          <div class="tile-label">🗑️ Vol</div>
+          <div class="tile-val" id="roomba-full">—</div>
+        </div>
+        <div class="tile" id="roomba-st-tile">
+          <div class="tile-label">📊 Status</div>
+          <div class="tile-val" id="roomba-st-short">—</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="card-mobby-maint">
+      <div class="card-title"><span>🛠️ Mobby Onderhoud</span></div>
+      <div class="maint-list" id="mobby-maint-list">
+        <div class="maint-empty">Wachten op sensordata...</div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- Map Modal -->
+<div class="modal-backdrop" id="map-modal">
+  <div class="modal-card map-modal-card">
+    <div class="modal-head">
+      <span>🗺️ Mobby Kaart</span>
+      <button class="theme-btn" id="map-modal-close">✕</button>
+    </div>
+    <img id="mobby-map-modal-img" alt="Mobby Kaart Groot" />
+  </div>
+</div>
+
+<!-- Token Modal -->
+<div class="modal-backdrop" id="token-modal">
+  <div class="modal-card">
+    <h3>🔑 Home Assistant Toegangstoken</h3>
+    <p class="modal-desc">Plak een Long-Lived Access Token uit je Home Assistant profiel.</p>
+    <div class="modal-error" id="token-error"></div>
+    <input type="password" id="token-input" placeholder="eyJhbGciOi..." />
+    <div class="modal-actions">
+      <button class="vac-btn" id="token-cancel-btn">Annuleren</button>
+      <button class="vac-btn primary" id="token-save-btn">Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/common.js"></script>
+<script src="js/dash-vacuum.js"></script>
+</body>
+</html>

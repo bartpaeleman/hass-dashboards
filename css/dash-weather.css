@@ -127,18 +127,20 @@ header {
   background: var(--ok); color: #04130d; font-weight: 700; cursor: pointer;
 }
 
-.current-hero { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.current-hero { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+.cur-row-actual { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
 .cur-loc-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cur-loc-city { font-size: 1.15rem; font-weight: 700; color: var(--text); }
 .cur-loc-country { font-size: 0.82rem; color: var(--muted); }
-.cur-loc-forecast { font-size: 1.35rem; font-weight: 400; color: var(--info); margin-top: 4px; }
+.cur-loc-forecast { font-size: 1.5rem; font-weight: 700; color: var(--info); margin-top: 0; white-space: nowrap; }
 .cur-weather-col { display: flex; align-items: center; gap: 12px; }
+.cur-temp { font-size: 1.05rem; font-weight: 600; }
 
 @media (max-width: 600px) {
-  .current-hero { flex-direction: column; align-items: flex-start; gap: 10px; padding: 10px 12px; }
+  .current-hero { flex-direction: column; align-items: stretch; gap: 10px; padding: 10px 12px; }
   .cur-loc-city { font-size: 1rem; }
-  .cur-loc-forecast { font-size: 1.1rem; }
+  .cur-loc-forecast { font-size: 1.25rem; }
   .cur-weather-col { width: 100%; }
   .cur-icon { width: 52px; height: 52px; }
-  .cur-temp { font-size: 1.15rem; }
+  .cur-temp { font-size: 0.95rem; }
 }

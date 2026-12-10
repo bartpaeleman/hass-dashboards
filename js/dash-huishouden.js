@@ -105,9 +105,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
         { lbl: `Linda: ${get('device_tracker.linda') ?? '—'}`, cls: get('device_tracker.linda') === 'home' ? 'ok' : '' },
         { lbl: `🔋 Batterij: ${get('sensor.adj0b1302u_state_of_charge') ?? '—'}%`, cls: 'ok' },
         { lbl: `⚡ Net: ${Math.round(parseFloat(get('sensor.electriciteit_netverbruik_nu')) || 0)} W`, cls: 'warn' },
-        { lbl: `🌐 Internet: ${inet ? 'Online' : 'Offline'}`, cls: inet ? 'ok' : 'alert' },
-        { lbl: `🤖 Mobby: ${get('vacuum.mobby') ?? '—'}`, cls: '' },
-        { lbl: `🤖 Dusty: ${get('sensor.roomba_status') ?? '—'}`, cls: '' }
+        { lbl: `🌐 Internet: ${inet ? 'Online' : 'Offline'}`, cls: inet ? 'ok' : 'alert' }
       ];
       document.getElementById('badges-bar').innerHTML = badges.map(b => `<span class="badge-pill ${b.cls}">${b.lbl}</span>`).join('');
 
