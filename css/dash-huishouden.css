@@ -42,7 +42,7 @@
     padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
     background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); color: var(--ok);
   }
-  .status-pill.error { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.35); color: var(--alert); }
+  .status-pill.error { background: transparent; border-color: var(--alert); color: var(--alert); }
   .clock { color: var(--muted); }
 
   /* ── Top Badges ── */
@@ -57,7 +57,13 @@
   }
   .badge-pill.ok { border-color: rgba(16,185,129,0.45); color: var(--ok); }
   .badge-pill.warn { border-color: rgba(245,158,11,0.45); color: var(--warn); }
-  .badge-pill.alert { border-color: rgba(239,68,68,0.45); color: var(--alert); }
+  .badge-pill.alert { background: transparent; border-color: var(--alert); color: var(--alert); }
+  html[data-theme="light"] .badge-pill.alert,
+  html[data-theme="light"] .status-pill.error { color: #dc2626; border-color: #dc2626; }
+  @media (prefers-color-scheme: light) {
+    html:not([data-theme="dark"]) .badge-pill.alert,
+    html:not([data-theme="dark"]) .status-pill.error { color: #dc2626; border-color: #dc2626; }
+  }
 
   .anniv-banner {
     display: none; max-width: 900px; margin: 0 auto 12px; padding: 10px 16px;
@@ -107,6 +113,41 @@
     background: var(--surface-2); color: var(--text); font-size: 0.75rem; font-weight: 600; cursor: pointer;
   }
   .vac-btn:active { transform: scale(0.96); }
+
+  /* ── Wekker knoppen & invoer ── */
+  .btn-tile {
+    width: 100%; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 12px; color: var(--text);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    cursor: pointer; font-family: inherit; font-size: 0.85rem; font-weight: 600;
+    transition: transform 0.12s, border-color 0.2s, background 0.2s;
+    margin-bottom: 8px;
+  }
+  .btn-tile:last-child { margin-bottom: 0; }
+  .btn-tile:hover { border-color: var(--info); }
+  .btn-tile:active { transform: scale(0.98); }
+
+  .btn-badge {
+    font-size: 0.72rem; padding: 3px 9px; border-radius: 999px; font-weight: 700;
+    background: rgba(148, 163, 184, 0.15); color: var(--muted);
+  }
+  .btn-tile.on-ok { border-color: rgba(16,185,129,0.55); background: rgba(16,185,129,0.14); }
+  .btn-tile.on-ok .btn-badge { background: var(--ok); color: #fff; }
+  .btn-tile.on-alert { border-color: rgba(239,68,68,0.6); background: rgba(239,68,68,0.16); }
+  .btn-tile.on-alert .btn-badge { background: var(--alert); color: #fff; }
+  .btn-tile.on-info { border-color: rgba(6,182,212,0.55); background: rgba(6,182,212,0.14); }
+  .btn-tile.on-info .btn-badge { background: var(--info); color: #04130d; }
+
+  .control-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 8px 12px; margin-bottom: 8px;
+  }
+  .control-row label { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+  .control-row select, .control-row input[type="time"] {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px; font-family: inherit; font-size: 0.85rem; font-weight: 600;
+  }
 
   .vac-alert-box {
     display: none; margin-top: 10px; padding: 10px 12px; border-radius: 10px;

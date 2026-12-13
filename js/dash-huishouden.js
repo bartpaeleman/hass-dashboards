@@ -87,12 +87,191 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     callService('lock', currentLockState === 'unlocked' ? 'lock' : 'unlock', { entity_id: 'lock.front_door' });
   });
 
+  function toggleEntity(entityId) {
+    const domain = entityId.split('.')[0];
+    callService(domain, 'toggle', { entity_id: entityId });
+  }
+  window.toggleEntity = toggleEntity;
+
+  document.getElementById('sel-wekkerkeuze').addEventListener('change', (e) => {
+    callService('input_select', 'select_option', { entity_id: 'input_select.wekkerkeuze', option: e.target.value });
+  });
+
+  const dagSel = document.getElementById('inp-wekker-dag');
+  const maandSel = document.getElementById('inp-wekker-maand');
+  const jaarSel = document.getElementById('inp-wekker-jaar');
+  const uurSel = document.getElementById('inp-wekker-uur');
+  const minSel = document.getElementById('inp-wekker-min');
+  const wekkerSaveBtn = document.getElementById('btn-wekker-save');
+
+  function daysInMonth(year, month) {
+    return new Date(year, month, 0).getDate();
+  }
+
+  function syncDagOptions(year, month) {
+    const maxDays = daysInMonth(year, month);
+    const prevVal = dagSel.value;
+    if (dagSel.options.length !== maxDays) {
+      dagSel.innerHTML = '';
+      for (let d = 1; d <= maxDays; d++) {
+        const o = document.createElement('option');
+        o.value = String(d).padStart(2, '0');
+        o.textContent = d;
+        dagSel.appendChild(o);
+      }
+    }
+    if (prevVal) {
+      const clamped = Math.min(parseInt(prevVal, 10) || 1, maxDays);
+      dagSel.value = String(clamped).padStart(2, '0');
+    }
+  }
+
+  const curYr = new Date().getFullYear();
+  [curYr, curYr + 1].forEach(y => {
+    const o = document.createElement('option');
+    o.value = String(y);
+    o.textContent = y;
+    jaarSel.appendChild(o);
+  });
+  syncDagOptions(curYr, new Date().getMonth() + 1);
+
+  for (let h = 0; h < 24; h++) {
+    const o = document.createElement('option');
+    o.value = String(h).padStart(2, '0');
+    o.textContent = o.value;
+    uurSel.appendChild(o);
+  }
+  for (let m = 0; m < 60; m++) {
+    const o = document.createElement('option');
+    o.value = String(m).padStart(2, '0');
+    o.textContent = o.value;
+    minSel.appendChild(o);
+  }
+
+  let latestMap = {};
+  let wekkerLockUntil = 0;
+  let wekkerDirty = false;
+  let wekkerSaving = false;
+  const WEKKER_DATE_KEY = 'wekker_target_date';
+  const DAYS_SHORT_NL = ['Zo', 'Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za'];
+  const MONTHS_SHORT_NL = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+
+  function setWekkerTitleStyle(isOn) {
+    const titleEl = document.getElementById('wekker-card-title');
+    if (titleEl) {
+      titleEl.style.background = isOn ? 'rgba(239, 68, 68, 0.16)' : '';
+      titleEl.style.border = isOn ? '1px solid rgba(239, 68, 68, 0.6)' : '';
+      titleEl.style.borderRadius = isOn ? '8px' : '';
+      titleEl.style.padding = isOn ? '6px 10px' : '';
+    }
+  }
+
+  function updateWekkerInfo(targetDate, hm, suffix = '') {
+    const el = document.getElementById('wekker-title-info');
+    const isOn = latestMap['input_boolean.wekker']?.state === 'on';
+    setWekkerTitleStyle(isOn);
+    if (el) {
+      el.style.display = isOn ? 'inline-block' : 'none';
+      el.textContent = `${DAYS_SHORT_NL[targetDate.getDay()]} ${targetDate.getDate()} ${MONTHS_SHORT_NL[targetDate.getMonth()]} ${hm}${suffix}`;
+    }
+  }
+
+  function getNextWekkerTarget(hh, mm) {
+    const now = new Date();
+    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
+    if (target <= now) target.setDate(target.getDate() + 1);
+    return target;
+  }
+
+  function setWekkerDirty(dirty) {
+    wekkerDirty = dirty;
+    if (wekkerSaveBtn) {
+      wekkerSaveBtn.textContent = dirty ? '💾 Opslaan*' : '💾 Opslaan';
+      wekkerSaveBtn.style.borderColor = dirty ? 'var(--info)' : '';
+    }
+  }
+
+  function onWekkerSelectChange() {
+    const y = parseInt(jaarSel.value, 10) || curYr;
+    const m = parseInt(maandSel.value, 10) || 1;
+    syncDagOptions(y, m);
+    const d = parseInt(dagSel.value, 10) || 1;
+    const hh = parseInt(uurSel.value, 10) || 0;
+    const mm = parseInt(minSel.value, 10) || 0;
+    const hm = `${uurSel.value}:${minSel.value}`;
+    setWekkerDirty(true);
+    updateWekkerInfo(new Date(y, m - 1, d, hh, mm, 0), hm, ' (niet opgeslagen)');
+  }
+
+  async function saveWekkerTijd() {
+    if (wekkerSaving) return;
+    wekkerSaving = true;
+    wekkerLockUntil = Date.now() + 5000;
+    if (wekkerSaveBtn) {
+      wekkerSaveBtn.disabled = true;
+      wekkerSaveBtn.textContent = '⏳ Opslaan...';
+    }
+    const yyyy = jaarSel.value;
+    const mo = maandSel.value;
+    const da = dagSel.value;
+    const hm = `${uurSel.value}:${minSel.value}`;
+    const target = new Date(parseInt(yyyy, 10), parseInt(mo, 10) - 1, parseInt(da, 10), parseInt(uurSel.value, 10), parseInt(minSel.value, 10), 0);
+
+    const hasDate = latestMap['input_datetime.tijd_alarm']?.attributes?.has_date === true;
+    const payload = hasDate
+      ? { entity_id: 'input_datetime.tijd_alarm', datetime: `${yyyy}-${mo}-${da} ${hm}:00` }
+      : { entity_id: 'input_datetime.tijd_alarm', time: `${hm}:00` };
+    const token = getAuthToken();
+    try {
+      const res = await fetch(`${HA_URL}/api/services/input_datetime/set_datetime`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        setWekkerDirty(true);
+      } else {
+        if (hasDate) {
+          localStorage.removeItem(WEKKER_DATE_KEY);
+        } else {
+          localStorage.setItem(WEKKER_DATE_KEY, `${yyyy}-${mo}-${da}`);
+        }
+        setWekkerDirty(false);
+        wekkerLockUntil = Date.now() + 2000;
+        updateWekkerInfo(target, hm, ' ✅ Opgeslagen');
+        setTimeout(refresh, 400);
+      }
+    } catch (e) {
+      setWekkerDirty(true);
+    } finally {
+      wekkerSaving = false;
+      if (wekkerSaveBtn) {
+        wekkerSaveBtn.disabled = false;
+        if (!wekkerDirty) wekkerSaveBtn.textContent = '💾 Opslaan';
+      }
+    }
+  }
+
+  [dagSel, maandSel, jaarSel, uurSel, minSel].forEach(el => el.addEventListener('change', onWekkerSelectChange));
+  if (wekkerSaveBtn) wekkerSaveBtn.addEventListener('click', saveWekkerTijd);
+
+  function setBtn(id, state, onCls = 'on-ok', onText = 'AAN', offText = 'UIT') {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const isOn = state === 'on';
+    el.classList.remove('on-ok', 'on-alert', 'on-info');
+    if (isOn) el.classList.add(onCls);
+    const badge = el.querySelector('.btn-badge');
+    if (badge) badge.textContent = isOn ? onText : offText;
+  }
+
   async function refresh() {
     const pill = document.getElementById('conn-pill'), dot = document.getElementById('conn-dot');
     try {
       const list = await fetchAllStates();
       const map = {};
       list.forEach(x => { if (x && x.entity_id) map[x.entity_id] = x; });
+      latestMap = map;
       const get = id => map[id]?.state ?? null;
 
       pill.textContent = 'LIVE'; pill.classList.remove('error'); dot.style.background = 'var(--ok)';
@@ -394,9 +573,14 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       const gasCostRate = parseFloat(get('input_number.gas_kost_gemiddeld') || 0);
       const injCostRate = parseFloat(get('input_number.elektriciteit_injectie_gemiddeld') || 0);
 
-      document.getElementById('en-elec-cost').textContent = `(€ ${(elecToday * elecCostRate).toFixed(1)})`;
-      document.getElementById('en-gas-cost').textContent = `(€ ${(gasToday * gasCostRate).toFixed(1)})`;
-      document.getElementById('en-inj-cost').textContent = `(€ ${(injToday * injCostRate).toFixed(1)})`;
+      const elecCost = elecToday * elecCostRate;
+      const gasCost = gasToday * gasCostRate;
+      const injCost = injToday * injCostRate;
+      document.getElementById('en-elec-cost').textContent = `(€ ${elecCost.toFixed(1)})`;
+      document.getElementById('en-gas-cost').textContent = `(€ ${gasCost.toFixed(1)})`;
+      document.getElementById('en-inj-cost').textContent = `(€ ${injCost.toFixed(1)})`;
+      const totalCostEl = document.getElementById('en-total-cost');
+      if (totalCostEl) totalCostEl.textContent = `€ ${(elecCost + gasCost - injCost).toFixed(2)}`;
 
       const hubState = get('media_player.hub_max') || 'off';
       const hubActive = !['off', 'unavailable', 'unknown', 'standby'].includes(hubState);
@@ -406,6 +590,49 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
           <button class="vac-btn" onclick="callService('dash_cast','load_url',{entity_id:'media_player.hub_max',url:'${HA_URL}/local/dashboards/dash-cast-hub.html?token='+encodeURIComponent(getAuthToken()||''),force:true})">⚡ Cast Energie Panel</button>
           ${hubActive ? `<button class="vac-btn" style="border-color:rgba(239,68,68,0.45);color:var(--alert);" onclick="callService('media_player','turn_off',{entity_id:'media_player.hub_max'})">⏹ Stop Cast</button>` : ''}
         `;
+      }
+
+      // Wekker
+      const wekkerActive = get('input_boolean.wekker') === 'on';
+      setBtn('btn-wekker', get('input_boolean.wekker'));
+      setWekkerTitleStyle(wekkerActive);
+      const wekkerTitleInfo = document.getElementById('wekker-title-info');
+      if (wekkerTitleInfo && !wekkerActive) {
+        wekkerTitleInfo.style.display = 'none';
+      }
+      setBtn('btn-wekker-aank', get('input_boolean.wekker_aankondiging'));
+      setBtn('btn-wekker-licht', get('input_boolean.wekker_licht'));
+
+      const sel = document.getElementById('sel-wekkerkeuze');
+      const opts = map['input_select.wekkerkeuze']?.attributes?.options || [];
+      if (opts.length && sel.options.length !== opts.length) {
+        sel.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
+      }
+      if (get('input_select.wekkerkeuze')) sel.value = get('input_select.wekkerkeuze');
+
+      const tVal = get('input_datetime.tijd_alarm');
+      const tMatch = tVal && tVal.match(/(\d{2}):(\d{2})/);
+      if (tMatch && !wekkerDirty && !wekkerSaving && Date.now() > wekkerLockUntil && ![dagSel, maandSel, jaarSel, uurSel, minSel].includes(document.activeElement)) {
+        uurSel.value = tMatch[1];
+        minSel.value = tMatch[2];
+        const dtMatch = tVal.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        let target;
+        if (dtMatch) {
+          target = new Date(+dtMatch[1], +dtMatch[2] - 1, +dtMatch[3], +tMatch[1], +tMatch[2], 0);
+        } else {
+          const savedDate = localStorage.getItem(WEKKER_DATE_KEY);
+          const sMatch = savedDate && savedDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          target = sMatch
+            ? new Date(+sMatch[1], +sMatch[2] - 1, +sMatch[3], +tMatch[1], +tMatch[2], 0)
+            : getNextWekkerTarget(+tMatch[1], +tMatch[2]);
+        }
+        const tYear = target.getFullYear();
+        const tMonth = target.getMonth() + 1;
+        syncDagOptions(tYear, tMonth);
+        jaarSel.value = String(tYear);
+        maandSel.value = String(tMonth).padStart(2, '0');
+        dagSel.value = String(target.getDate()).padStart(2, '0');
+        updateWekkerInfo(target, `${tMatch[1]}:${tMatch[2]}`);
       }
     } catch (e) {
       pill.textContent = 'OFFLINE'; pill.classList.add('error'); dot.style.background = 'var(--alert)';

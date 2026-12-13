@@ -56,7 +56,47 @@
     </section>
 
     <section class="card">
-      <div class="card-title"><span>📊 Energie Vandaag</span></div>
+      <div id="wekker-card-title" class="card-title" style="display:flex; align-items:center; gap:8px;">
+        <span>⏰ Wekker</span>
+        <span id="wekker-title-info" style="margin-left:auto; font-size:0.75rem; font-weight:700; color:#fff; background:var(--alert); padding:2px 8px; border-radius:6px; white-space:nowrap; display:none;"></span>
+      </div>
+      <button class="btn-tile" id="btn-wekker" onclick="toggleEntity('input_boolean.wekker')"><span>⏰ Wekker Actief</span><span class="btn-badge">—</span></button>
+
+      <div class="control-row" style="flex-direction:column; align-items:stretch; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label>Wekkertijd</label>
+          <div style="display:flex; gap:4px; align-items:center;">
+            <select id="inp-wekker-dag" aria-label="Dag" style="width:54px;"></select>
+            <select id="inp-wekker-maand" aria-label="Maand" style="width:62px;">
+              <option value="01">jan</option><option value="02">feb</option><option value="03">mrt</option>
+              <option value="04">apr</option><option value="05">mei</option><option value="06">jun</option>
+              <option value="07">jul</option><option value="08">aug</option><option value="09">sep</option>
+              <option value="10">okt</option><option value="11">nov</option><option value="12">dec</option>
+            </select>
+            <select id="inp-wekker-jaar" aria-label="Jaar" style="width:72px;"></select>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <button id="btn-wekker-save" type="button" class="theme-btn" style="height:34px; padding:0 12px; font-weight:600; background:rgba(56, 189, 248, 0.18); border:1px solid var(--info); border-radius:8px; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">💾 Opslaan</button>
+          <div style="display:flex; gap:4px; align-items:center;">
+            <select id="inp-wekker-uur" aria-label="Uur" style="width:58px;"></select>
+            <span style="font-weight:700;">:</span>
+            <select id="inp-wekker-min" aria-label="Minuut" style="width:58px;"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-row">
+        <label for="sel-wekkerkeuze">Wekkerkeuze</label>
+        <select id="sel-wekkerkeuze"></select>
+      </div>
+
+      <button class="btn-tile" id="btn-wekker-aank" onclick="toggleEntity('input_boolean.wekker_aankondiging')"><span>📢 Wekker Aankondiging</span><span class="btn-badge">—</span></button>
+      <button class="btn-tile" id="btn-wekker-licht" onclick="toggleEntity('input_boolean.wekker_licht')"><span>💡 Wekker Licht</span><span class="btn-badge">—</span></button>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span>📊 Energie Vandaag</span><span id="en-total-cost" style="margin-left:auto; font-size:0.78rem; font-weight:700; color:var(--cost); white-space:nowrap;"></span></div>
       <div class="row-3">
         <div class="tile"><div class="tile-label">Elektriciteit<br><strong style="font-size:0.85em;">(kWh)</strong></div><div class="tile-val" id="en-elec">—</div><div class="tile-cost" id="en-elec-cost"></div></div>
         <div class="tile"><div class="tile-label">Gas<br><strong style="font-size:0.85em;">(m³)</strong></div><div class="tile-val" id="en-gas">—</div><div class="tile-cost" id="en-gas-cost"></div></div>
