@@ -172,7 +172,9 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     setWekkerTitleStyle(isOn);
     if (el) {
       el.style.display = isOn ? 'inline-block' : 'none';
-      el.textContent = `${DAYS_SHORT_NL[targetDate.getDay()]} ${targetDate.getDate()} ${MONTHS_SHORT_NL[targetDate.getMonth()]} ${hm}${suffix}`;
+      const mainTxt = `${DAYS_SHORT_NL[targetDate.getDay()]} ${targetDate.getDate()} ${MONTHS_SHORT_NL[targetDate.getMonth()]} ${hm}`;
+      const subTxt = suffix.trim();
+      el.innerHTML = subTxt ? `${mainTxt}<br>${subTxt}` : mainTxt;
     }
   }
 
