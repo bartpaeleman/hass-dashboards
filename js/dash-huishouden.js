@@ -724,12 +724,27 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     document.getElementById('cam-modal').classList.remove('open');
   }
 
-// Herbruikbare handler: open Home Assistant history/more-info venster voor entiteiten met class 'ha-history-clickable'
+// Herbruikbare handler: open Home Assistant more-info popup zonder page refresh (via hass-more-info event)
 document.addEventListener('click', (e) => {
   const el = e.target.closest('.ha-history-clickable[data-entity-id]');
   if (!el) return;
+  e.preventDefault();
+  e.stopPropagation();
   const entityId = el.getAttribute('data-entity-id');
-  if (entityId) {
+  if (!entityId) return;
+
+  let haMain = null;
+  try {
+    haMain = window.parent?.document?.querySelector('home-assistant') || window.top?.document?.querySelector('home-assistant');
+  } catch (_) {}
+
+  if (haMain) {
+    haMain.dispatchEvent(new CustomEvent('hass-more-info', {
+      bubbles: true,
+      composed: true,
+      detail: { entityId }
+    }));
+  } else {
     window.open(`${HA_URL}/?more-info-entity-id=${encodeURIComponent(entityId)}`, '_blank', 'noopener');
   }
 });
