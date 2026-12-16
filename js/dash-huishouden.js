@@ -586,7 +586,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
 
       const hubState = get('media_player.hub_max') || 'off';
       const hubActive = !['off', 'unavailable', 'unknown', 'standby'].includes(hubState);
-      const ttfVal = get('input_number.luminus_ttf_dahw');
+      const ttfVal = get('input_number.garage_luminus_ttf_dahw');
       const ttfDisplay = ttfVal && !isNaN(parseFloat(ttfVal)) ? parseFloat(ttfVal).toFixed(2) : '—';
       const now = new Date();
       const isQuarterStart = [0, 3, 6, 9].includes(now.getMonth()) && now.getDate() <= 7;
@@ -595,7 +595,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
         castEl.innerHTML = `
           <button class="vac-btn" onclick="callService('dash_cast','load_url',{entity_id:'media_player.hub_max',url:'${HA_URL}/local/dashboards/dash-cast-hub.html?token='+encodeURIComponent(getAuthToken()||''),force:true})">⚡ Cast Energie Panel</button>
           ${hubActive ? `<button class="vac-btn" style="border-color:rgba(239,68,68,0.45);color:var(--alert);" onclick="callService('media_player','turn_off',{entity_id:'media_player.hub_max'})">⏹ Stop Cast</button>` : ''}
-          <button class="vac-btn ha-history-clickable" data-entity-id="input_number.luminus_ttf_dahw" style="margin-left:auto;" title="Klik om TTFDAHW aan te passen in Home Assistant">📊 TTFDAHW: ${ttfDisplay} ✏️</button>
+          <button class="vac-btn ha-history-clickable" data-entity-id="input_number.garage_luminus_ttf_dahw" style="margin-left:auto;" title="Klik om Index Parameter aan te passen in Home Assistant">📊 Index Parameter: ${ttfDisplay} ✏️</button>
           ${isQuarterStart ? `<a href="https://www.luminus.be/nl/prive/energie/indexatieparameters/" target="_blank" rel="noopener" class="vac-btn" style="border-color:rgba(245,158,11,0.6);color:var(--warn,#f59e0b);text-decoration:none;">⚠️ Kwartaalstart: update TTFDAHW ↗</a>` : ''}
         `;
       }
@@ -730,6 +730,6 @@ document.addEventListener('click', (e) => {
   if (!el) return;
   const entityId = el.getAttribute('data-entity-id');
   if (entityId) {
-    window.open(`${HA_URL}/history?entity_id=${encodeURIComponent(entityId)}`, '_blank', 'noopener');
+    window.open(`${HA_URL}/?more-info-entity-id=${encodeURIComponent(entityId)}`, '_blank', 'noopener');
   }
 });
