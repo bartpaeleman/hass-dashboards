@@ -98,9 +98,9 @@
     <section class="card">
       <div class="card-title"><span>📊 Energie Vandaag</span><span id="en-total-cost" style="margin-left:auto; font-size:0.78rem; font-weight:700; color:var(--cost); white-space:nowrap;"></span></div>
       <div class="row-3">
-        <div class="tile"><div class="tile-label">Elektriciteit<br><strong style="font-size:0.85em;">(kWh)</strong></div><div class="tile-val" id="en-elec">—</div><div class="tile-cost" id="en-elec-cost"></div></div>
-        <div class="tile"><div class="tile-label">Gas<br><strong style="font-size:0.85em;">(m³)</strong></div><div class="tile-val" id="en-gas">—</div><div class="tile-cost" id="en-gas-cost"></div></div>
-        <div class="tile"><div class="tile-label">Injectie<br><strong style="font-size:0.85em;">(kWh)</strong></div><div class="tile-val" id="en-inj">—</div><div class="tile-cost" id="en-inj-cost"></div></div>
+        <div class="tile ha-history-clickable" data-entity-id="sensor.electriciteit_vandaag"><div class="tile-label">Elektriciteit<br><strong style="font-size:0.85em;">(kWh)</strong></div><div class="tile-val" id="en-elec">—</div><div class="tile-cost" id="en-elec-cost"></div></div>
+        <div class="tile ha-history-clickable" data-entity-id="sensor.gasverbruik_vandaag"><div class="tile-label">Gas<br><strong style="font-size:0.85em;">(m³)</strong></div><div class="tile-val" id="en-gas">—</div><div class="tile-cost" id="en-gas-cost"></div></div>
+        <div class="tile ha-history-clickable" data-entity-id="sensor.injectie_vandaag"><div class="tile-label">Injectie<br><strong style="font-size:0.85em;">(kWh)</strong></div><div class="tile-val" id="en-inj">—</div><div class="tile-cost" id="en-inj-cost"></div></div>
       </div>
       <div class="vac-actions" id="cast-hub-actions" style="margin-top:10px;"></div>
     </section>
@@ -165,16 +165,16 @@
     <section class="card">
       <div class="card-title"><span>⚡ Elektriciteit</span></div>
       <div class="row-2" style="margin-bottom:10px;">
-        <div class="tile"><div class="tile-label">Actueel Verbruik</div><div class="tile-val" id="el-house">— W</div></div>
-        <div class="tile"><div class="tile-label">☀️ Zonnepanelen</div><div class="tile-val" id="el-pv">— W</div></div>
+        <div class="tile ha-history-clickable" data-entity-id="sensor.huisverbruik_totaal"><div class="tile-label">Actueel Verbruik</div><div class="tile-val" id="el-house">— W</div></div>
+        <div class="tile ha-history-clickable" data-entity-id="sensor.adj0b1302u_pv_all_power"><div class="tile-label">☀️ Zonnepanelen</div><div class="tile-val" id="el-pv">— W</div></div>
       </div>
       <div class="row-2" style="margin-bottom:10px;">
-        <div class="tile" id="el-net-tile"><div class="tile-label">Net Verbruik</div><div class="tile-val" id="el-net">— W</div></div>
-        <div class="tile"><div class="tile-label">Maandpiek</div><div class="tile-val" id="el-peak">— kW</div></div>
+        <div class="tile ha-history-clickable" id="el-net-tile" data-entity-id="sensor.p1_meter_power"><div class="tile-label">Net Verbruik</div><div class="tile-val" id="el-net">— W</div></div>
+        <div class="tile ha-history-clickable" data-entity-id="sensor.p1_meter_peak_demand_current_month"><div class="tile-label">Maandpiek</div><div class="tile-val" id="el-peak">— kW</div></div>
       </div>
       <div class="row-2">
-        <div class="tile c-ok"><div class="tile-label">Thuis Batterij</div><div class="tile-val" id="el-batt-soc">—%</div></div>
-        <div class="tile"><div class="tile-label">Batterij Status</div><div class="tile-val" id="el-batt-stat">—</div></div>
+        <div class="tile c-ok ha-history-clickable" data-entity-id="sensor.adj0b1302u_state_of_charge"><div class="tile-label">Thuis Batterij</div><div class="tile-val" id="el-batt-soc">—%</div></div>
+        <div class="tile ha-history-clickable" data-entity-id="sensor.batterij_status"><div class="tile-label">Batterij Status</div><div class="tile-val" id="el-batt-stat">—</div></div>
       </div>
     </section>
 
