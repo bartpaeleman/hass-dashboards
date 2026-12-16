@@ -558,7 +558,7 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
       document.getElementById('el-pv').textContent = `${Math.round(parseFloat(get('sensor.adj0b1302u_pv_all_power')) || 0)} W`;
       const pNet = parseFloat(get('sensor.p1_meter_power')) || 0;
       document.getElementById('el-net').textContent = `${Math.round(pNet)} W`;
-      document.getElementById('el-net-tile').className = `tile ${pNet <= 0 ? 'c-ok' : pNet <= 600 ? 'c-warn' : 'c-alert'}`;
+      document.getElementById('el-net-tile').className = `tile ha-history-clickable ${pNet <= 0 ? 'c-ok' : pNet <= 600 ? 'c-warn' : 'c-alert'}`;
       document.getElementById('el-peak').textContent = `${parseFloat(get('sensor.p1_meter_peak_demand_current_month') || 0).toFixed(2)} kW`;
       document.getElementById('el-batt-soc').textContent = `${Math.round(parseFloat(get('sensor.adj0b1302u_state_of_charge')) || 0)}%`;
       document.getElementById('el-batt-stat').textContent = get('sensor.batterij_status') || '—';
@@ -586,11 +586,17 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
 
       const hubState = get('media_player.hub_max') || 'off';
       const hubActive = !['off', 'unavailable', 'unknown', 'standby'].includes(hubState);
+      const ttfVal = get('input_number.luminus_ttf_dahw');
+      const ttfDisplay = ttfVal && !isNaN(parseFloat(ttfVal)) ? parseFloat(ttfVal).toFixed(2) : '—';
+      const now = new Date();
+      const isQuarterStart = [0, 3, 6, 9].includes(now.getMonth()) && now.getDate() <= 7;
       const castEl = document.getElementById('cast-hub-actions');
       if (castEl) {
         castEl.innerHTML = `
           <button class="vac-btn" onclick="callService('dash_cast','load_url',{entity_id:'media_player.hub_max',url:'${HA_URL}/local/dashboards/dash-cast-hub.html?token='+encodeURIComponent(getAuthToken()||''),force:true})">⚡ Cast Energie Panel</button>
           ${hubActive ? `<button class="vac-btn" style="border-color:rgba(239,68,68,0.45);color:var(--alert);" onclick="callService('media_player','turn_off',{entity_id:'media_player.hub_max'})">⏹ Stop Cast</button>` : ''}
+          <button class="vac-btn ha-history-clickable" data-entity-id="input_number.luminus_ttf_dahw" style="margin-left:auto;" title="Klik om TTFDAHW aan te passen in Home Assistant">📊 TTFDAHW: ${ttfDisplay} ✏️</button>
+          ${isQuarterStart ? `<a href="https://www.luminus.be/nl/prive/energie/indexatieparameters/" target="_blank" rel="noopener" class="vac-btn" style="border-color:rgba(245,158,11,0.6);color:var(--warn,#f59e0b);text-decoration:none;">⚠️ Kwartaalstart: update TTFDAHW ↗</a>` : ''}
         `;
       }
 
@@ -717,3 +723,13 @@ const HA_URL = window.location.origin.startsWith('http') && window.location.host
     if (camBlobUrl) { URL.revokeObjectURL(camBlobUrl); camBlobUrl = null; }
     document.getElementById('cam-modal').classList.remove('open');
   }
+
+// Herbruikbare handler: open Home Assistant history/more-info venster voor entiteiten met class 'ha-history-clickable'
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('.ha-history-clickable[data-entity-id]');
+  if (!el) return;
+  const entityId = el.getAttribute('data-entity-id');
+  if (entityId) {
+    window.open(`${HA_URL}/history?entity_id=${encodeURIComponent(entityId)}`, '_blank', 'noopener');
+  }
+});
